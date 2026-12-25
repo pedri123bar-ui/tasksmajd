@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مهامي اليومية — تنظيم، مؤقت، أصدقاء وبروفايل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-from: #f0f4f8;
+            --bg-to: #dce6f2;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --accent: #1e3a5f;
+            --accent-soft: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, var(--bg-from), var(--bg-to));
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-card {
+            background: var(--card-bg);
+            border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+        }
+
+        .accent-btn {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .accent-soft-bg {
+            background: var(--accent-soft);
+            color: var(--text-main);
+        }
+
+        .accent-ring:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+            border-color: var(--accent);
+        }
+
+        @keyframes profileFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes profilePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.07); }
+        }
+        @keyframes profileSparkle {
+            0%, 100% { transform: rotate(0deg) scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+            50% { transform: rotate(4deg) scale(1.05); box-shadow: 0 0 18px 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+        }
+        .profile-anim-float { animation: profileFloat 2.6s ease-in-out infinite; }
+        .profile-anim-pulse { animation: profilePulse 2s ease-in-out infinite; }
+        .profile-anim-sparkle { animation: profileSparkle 2.4s ease-in-out infinite; }
+
+        .toast-enter {
+            animation: toastIn 0.25s ease-out forwards;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-slate-300">
+
+    <!-- إشعار منبثق -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-2xl text-sm font-bold shadow-lg accent-btn toast-enter"></div>
+
+    <!-- شاشة تسجيل الدخول / إنشاء حساب -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md app-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 mx-auto rounded-3xl accent-soft-bg flex items-center justify-center text-3xl shadow-sm">⚡</div>
+                <h1 class="text-2xl font-black">مهامي اليومية</h1>
+                <p class="text-xs opacity-75">تنظيم المهام، مؤقت دراسة، أصدقاء وبروفايل خاص بك</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl accent-soft-bg">
+                <button id="tab-login" type="button" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-extrabold accent-btn transition">تسجيل الدخول</button>
+                <button id="tab-register" type="button" onclick="setAuthMode('register')" class="py-2 rounded-xl text-xs font-extrabold transition">حساب جديد</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+                <div id="register-fields" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الاسم الكامل</label>
+                        <input id="auth-name" type="text" placeholder="مثال: أحمد خالد" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اسم المستخدم (بدون @)</label>
+                        <input id="auth-username" type="text" placeholder="ahmad_dev" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">البريد الإلكتروني</label>
+                    <input id="auth-email" type="email" required placeholder="name@example.com" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور</label>
+                    <input id="auth-password" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition hover:opacity-95">دخول</button>
+            </form>
+
+            <div class="pt-2 border-t border-slate-200">
+                <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-2xl text-xs font-extrabold accent-soft-bg hover:opacity-90 transition">
+                    ⚡ تجربة سريعة بحساب جاهز (مع طلب صداقة وارد)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        <!-- الهيدر -->
+        <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 border-b border-slate-200">
+            <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="openDrawer()" aria-label="القائمة" class="relative w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-lg font-black hover:opacity-90 transition shrink-0">
+                        ☰
+                        <span id="drawer-badge" class="hidden absolute -top-1 -left-1 min-w-[20px] h-5 px-1 rounded-full accent-btn text-[10px] font-extrabold flex items-center justify-center">0</span>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span id="header-user-name" class="text-sm font-extrabold text-slate-900 truncate">مستخدم</span>
+                            <span id="header-user-handle" class="text-[11px] font-bold text-slate-600 truncate">@user</span>
+                        </div>
+                        <p id="header-date" class="text-[11px] text-slate-500 truncate"></p>
+                    </div>
+                </div>
+
+                <button id="back-to-tasks-btn" type="button" onclick="switchSubView('tasks')" class="hidden px-3.5 py-2 rounded-2xl text-xs font-extrabold accent-soft-bg hover:opacity-90 transition shrink-0">
+                    ← المهام
+                </button>
+            </div>
+        </header>
+
+        <!-- القائمة الجانبية (ثلاثة خطوط) -->
+        <div id="drawer-overlay" onclick="closeDrawer()" class="fixed inset-0 z-40 hidden bg-black/30 backdrop-blur-[1px]"></div>
+        <aside id="nav-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 max-w-[85vw] translate-x-full transition-transform duration-200 app-card shadow-2xl p-5 flex flex-col justify-between">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <span class="text-base font-black">القائمة</span>
+                    <button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-xl accent-soft-bg font-bold">✕</button>
+                </div>
+
+                <nav class="space-y-2">
+                    <button type="button" onclick="navigateFromDrawer('tasks')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>✅ المهام اليومية</span>
+                    </button>
+                    <button type="button" onclick="navigateFromDrawer('timer')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>⏱️ مؤقت الدراسة</span>
+                        <span class="text-xs opacity-70">حتى 24 ساعة</span>
+                    </button>
+                    <button type="button" onclick="navigateFromDrawer('friends')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>👥 الأصدقاء وطلبات الصداقة</span>
+                        <span id="incoming-requests-badge" class="hidden min-w-[22px] h-5 px-1.5 rounded-full accent-btn text-[11px] font-extrabold flex items-center justify-center">0</span>
+                    </button>
+                    <button type="button" onclick="navigateFromDrawer('chat')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>💬 المحادثات</span>
+                        <span id="unread-chat-badge" class="hidden min-w-[22px] h-5 px-1.5 rounded-full accent-btn text-[11px] font-extrabold flex items-center justify-center">0</span>
+                    </button>
+                    <button type="button" onclick="navigateFromDrawer('profile')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>🪪 البروفايل</span>
+                        <span class="text-xs opacity-70">حسابي</span>
+                    </button>
+                    <button type="button" onclick="openThemeModalFromDrawer()" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>🎨 الثيمات</span>
+                        <span class="text-xs opacity-70">5 ثيمات</span>
+                    </button>
+                </nav>
+            </div>
+
+            <button type="button" onclick="logoutUser()" class="w-full py-3 rounded-2xl text-sm font-extrabold bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+                تسجيل الخروج
+            </button>
+        </aside>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
+
+            <!-- واجهة المهام -->
+            <section id="tasks-view" class="space-y-5">
+                <div class="app-card rounded-3xl p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-black">مهامي اليوم</h2>
+                            <p id="tasks-summary" class="text-xs opacity-70">0 من 0 منجزة</p>
+                        </div>
+                        <button type="button" onclick="clearCompletedTasks()" class="px-3 py-1.5 rounded-xl text-xs font-bold accent-soft-bg hover:opacity-90 transition">
+                            حذف المنجزة
+                        </button>
+                    </div>
+
+                    <form onsubmit="addTask(event)" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="task-input" type="text" required placeholder="أضف مهمة جديدة..." class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                        <button type="submit" class="px-6 py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition hover:opacity-95">
+                            إضافة
+                        </button>
+                    </form>
+                </div>
+
+                <!-- شريط تقدم المهام -->
+                <div class="app-card rounded-2xl p-3.5 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between text-xs font-extrabold">
+                        <span>نسبة الإنجاز</span>
+                        <span id="tasks-progress-percent">0%</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full overflow-hidden accent-soft-bg">
+                        <div id="tasks-progress-bar" class="h-full w-0 rounded-full accent-btn transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <div id="tasks-list" class="space-y-2.5"></div>
+            </section>
+
+            <!-- واجهة المؤقت النظامي -->
+            <section id="timer-view" class="hidden space-y-5">
+                <div class="app-card rounded-3xl p-6 sm:p-8 shadow-sm text-center space-y-6">
+                    <div class="space-y-1">
+                        <h2 class="text-xl font-black">مؤقت الدراسة والتركيز</h2>
+                        <p class="text-xs opacity-70">عدّاد رقمي نظامي حتى 24 ساعة</p>
+                    </div>
+
+                    <div id="timer-display" class="text-5xl sm:text-7xl font-black tracking-wider tabular-nums py-4 rounded-3xl accent-soft-bg">
+                        00:25:00
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2.5">
+                        <button type="button" onclick="setPresetMinutes(15)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">15 د</button>
+                        <button type="button" onclick="setPresetMinutes(25)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">25 د</button>
+                        <button type="button" onclick="setPresetMinutes(50)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">50 د</button>
+                        <button type="button" onclick="setPresetMinutes(120)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">ساعتان</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 max-w-sm mx-auto text-right">
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">ساعة</label>
+                            <input id="custom-hours" type="number" min="0" max="24" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm text-center accent-ring">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">دقيقة</label>
+                            <input id="custom-minutes" type="number" min="0" max="59" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm text-center accent-ring">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">ثانية</label>
+                            <input id="custom-seconds" type="number" min="0" max="59" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm text-center accent-ring">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="timer-toggle-btn" type="button" onclick="toggleTimer()" class="px-7 py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition">
+                            ▶ بدء العد
+                        </button>
+                        <button type="button" onclick="applyCustomTime()" class="px-5 py-3 rounded-2xl text-sm font-bold accent-soft-bg transition">
+                            تطبيق الوقت
+                        </button>
+                        <button type="button" onclick="resetTimer()" class="px-5 py-3 rounded-2xl text-sm font-bold border border-slate-200 bg-white text-slate-900 transition">
+                            إعادة ضبط
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- واجهة الأصدقاء وطلبات الصداقة -->
+            <section id="friends-view" class="hidden space-y-5">
+                <div class="app-card rounded-3xl p-5 shadow-sm space-y-3">
+                    <h2 class="text-lg font-black">إرسال طلب صداقة</h2>
+                    <form onsubmit="sendFriendRequest(event)" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="friend-username-input" type="text" required placeholder="اكتب اسم المستخدم مثل: omar_study" class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                        <button type="submit" class="px-6 py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition">
+                            إرسال طلب
+                        </button>
+                    </form>
+                </div>
+
+                <div class="app-card rounded-3xl p-5 shadow-sm space-y-3">
+                    <h3 class="text-base font-extrabold">الطلبات الواردة</h3>
+                    <div id="incoming-requests-list" class="space-y-2.5"></div>
+                </div>
+
+                <div class="app-card rounded-3xl p-5 shadow-sm space-y-3">
+                    <h3 class="text-base font-extrabold">الطلبات الصادرة</h3>
+                    <div id="outgoing-requests-list" class="space-y-2.5"></div>
+                </div>
+
+                <div class="app-card rounded-3xl p-5 shadow-sm space-y-3">
+                    <h3 class="text-base font-extrabold">قائمة الأصدقاء</h3>
+                    <div id="friends-list" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- واجهة المحادثة بين الأصدقاء -->
+            <section id="chat-view" class="hidden space-y-4">
+                <div class="app-card rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div id="chat-peer-avatar" class="w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-2xl shrink-0 overflow-hidden">💬</div>
+                            <div class="min-w-0">
+                                <h2 id="chat-peer-name" class="text-sm font-black truncate">اختر صديقاً للمحادثة</h2>
+                                <p id="chat-peer-handle" class="text-xs opacity-70 truncate">@username</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="chat-open-profile-btn" type="button" onclick="openChatPeerProfile()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold accent-soft-bg">البروفايل</button>
+                            <button type="button" onclick="switchSubView('friends')" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-900">الأصدقاء</button>
+                        </div>
+                    </div>
+
+                    <div id="chat-messages-box" class="h-80 overflow-y-auto space-y-2.5 p-2 rounded-2xl accent-soft-bg"></div>
+
+                    <form onsubmit="sendChatMessage(event)" class="flex gap-2">
+                        <input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                        <button id="chat-send-btn" type="submit" class="px-5 py-2.5 rounded-2xl text-sm font-extrabold accent-btn shadow transition">إرسال</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- واجهة البروفايل -->
+            <section id="profile-view" class="hidden space-y-5">
+                <div class="app-card rounded-3xl p-6 shadow-sm space-y-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <div class="flex flex-col items-center gap-1.5 shrink-0">
+                                <div id="profile-avatar-box" class="w-20 h-20 rounded-3xl accent-soft-bg flex items-center justify-center text-4xl shadow-sm overflow-hidden profile-anim-float">⚡</div>
+                                <span id="profile-points-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold accent-soft-bg whitespace-nowrap">⭐ 0 نقاط</span>
+                            </div>
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 id="profile-display-name" class="text-xl font-black truncate">الاسم</h2>
+                                    <span id="profile-badge-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold accent-soft-bg">حسابي</span>
+                                    <button id="edit-profile-btn" type="button" onclick="openEditProfileModal()" class="px-3 py-1 rounded-xl text-[11px] font-extrabold accent-btn hover:opacity-90 transition">
+                                        تعديل الملف الشخصي
+                                    </button>
+                                </div>
+                                <p id="profile-display-handle" class="text-xs font-bold opacity-70">@user</p>
+                                <p id="profile-display-vibe" class="text-xs font-bold"></p>
+                            </div>
+                        </div>
+                        <button id="profile-back-friend-btn" type="button" onclick="switchSubView('friends')" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold accent-soft-bg shrink-0">← الأصدقاء</button>
+                    </div>
+
+                    <p id="profile-display-bio" class="text-sm leading-relaxed p-4 rounded-2xl accent-soft-bg">لا يوجد بايو بعد.</p>
+
+                    <div class="grid grid-cols-3 gap-3 text-center">
+                        <div class="p-3 rounded-2xl accent-soft-bg">
+                            <p id="profile-stat-done" class="text-lg font-black">0</p>
+                            <p class="text-[11px] opacity-70">منجزة</p>
+                        </div>
+                        <div class="p-3 rounded-2xl accent-soft-bg">
+                            <p id="profile-stat-total" class="text-lg font-black">0</p>
+                            <p class="text-[11px] opacity-70">إجمالي المهام</p>
+                        </div>
+                        <div class="p-3 rounded-2xl accent-soft-bg">
+                            <p id="profile-stat-friends" class="text-lg font-black">0</p>
+                            <p class="text-[11px] opacity-70">الأصدقاء</p>
+                        </div>
+                    </div>
+
+                    <!-- تخصيص البايو والحركة (لحسابي فقط) -->
+                    <form id="profile-editor-form" onsubmit="saveProfileCustomization(event)" class="hidden pt-4 border-t border-slate-200 space-y-4">
+                        <h3 class="text-sm font-black">البايو والحركة</h3>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold">حركة الصورة الرمزية</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-anim="none" onclick="selectProfileAnim('none')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">بدون</button>
+                                <button type="button" data-anim="float" onclick="selectProfileAnim('float')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">طفو</button>
+                                <button type="button" data-anim="pulse" onclick="selectProfileAnim('pulse')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">نبض</button>
+                                <button type="button" data-anim="sparkle" onclick="selectProfileAnim('sparkle')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">بريق</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">الحالة النصية</label>
+                            <input id="profile-vibe-input" type="text" placeholder="مثال: 🎯 تركيز وإنجاز" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">البايو</label>
+                            <textarea id="profile-bio-input" rows="2" placeholder="اكتب نبذة قصيرة عنك..." class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition">حفظ البروفايل</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- نافذة تعديل الملف الشخصي -->
+    <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]">
+        <div class="w-full max-w-md app-card rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black">تعديل الملف الشخصي</h3>
+                <button type="button" onclick="closeEditProfileModal()" class="w-8 h-8 rounded-xl accent-soft-bg font-bold">✕</button>
+            </div>
+            <form onsubmit="saveProfileIdentity(event)" class="space-y-4">
+                <div class="flex items-center gap-4">
+                    <div id="edit-profile-preview" class="w-16 h-16 rounded-2xl accent-soft-bg flex items-center justify-center text-3xl overflow-hidden shrink-0">⚡</div>
+                    <div class="space-y-2 flex-1">
+                        <label class="inline-block px-3.5 py-2 rounded-xl text-xs font-extrabold accent-btn cursor-pointer">
+                            رفع صورة
+                            <input id="edit-profile-photo-input" type="file" accept="image/*" class="hidden" onchange="handleEditProfilePhotoUpload(event)">
+                        </label>
+                        <button type="button" onclick="clearEditProfilePhoto()" class="px-3 py-2 rounded-xl text-xs font-bold accent-soft-bg">إزالة</button>
+                    </div>
+                </div>
+                <div id="edit-avatar-choices" class="flex flex-wrap gap-2"></div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">الاسم</label>
+                    <input id="edit-profile-name-input" type="text" required class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم (بدون @)</label>
+                    <input id="edit-profile-username-input" type="text" required class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 py-2.5 rounded-2xl text-sm font-extrabold accent-btn">حفظ التعديلات</button>
+                    <button type="button" onclick="closeEditProfileModal()" class="px-4 py-2.5 rounded-2xl text-sm font-bold accent-soft-bg">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة الثيمات -->
+    <div id="theme-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]">
+        <div class="w-full max-w-sm app-card rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black">اختر الثيم</h3>
+                <button type="button" onclick="closeThemeModal()" class="w-8 h-8 rounded-xl accent-soft-bg font-bold">✕</button>
+            </div>
+            <div id="themes-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ضع إعدادات مشروعك من Firebase Console هنا عند الرفع على رابط خاص
+        const fallbackConfig = {
+            apiKey: "AIzaSyBZQsr5_S8iZMd1OI1HvWg-dCVnP9YxROI",
+            authDomain: "tasks-24c07.firebaseapp.com",
+            projectId: "tasks-24c07",
+            storageBucket: "tasks-24c07.firebasestorage.app",
+            messagingSenderId: "1001821030656",
+            appId: "1:1001821030656:web:8363bcc6d2806e36cc8be5",
+            measurementId: "G-SJ5517EHRY"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : fallbackConfig;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-tasks-youth-app';
+        const isFirebaseConfigured = Boolean(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
+
+        let db = null;
+        let auth = null;
+        let fbUser = null;
+        let unsubscribeUsers = null;
+        let unsubscribeChats = null;
+
+        window._dbUsersCache = null;
+        window._dbChatsCache = null;
+        window._useCloudDB = false;
+
+        async function initCloudDatabase() {
+            if (!isFirebaseConfigured) {
+                window._useCloudDB = false;
+                return false;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    fbUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    fbUser = cred.user;
+                }
+
+                window._useCloudDB = true;
+                attachRealtimeListeners();
+                return true;
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                window._useCloudDB = false;
+                return false;
+            }
+        }
+
+        function usersCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'app_users');
+        }
+
+        function chatsCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'app_chats');
+        }
+
+        function attachRealtimeListeners() {
+            if (!fbUser || !db) return;
+
+            if (unsubscribeUsers) unsubscribeUsers();
+            unsubscribeUsers = onSnapshot(
+                usersCollectionRef(),
+                (snapshot) => {
+                    const map = {};
+                    snapshot.forEach((docSnap) => {
+                        map[docSnap.id] = docSnap.data();
+                    });
+                    window._dbUsersCache = map;
+                    if (typeof window.onCloudDataUpdated === 'function') {
+                        window.onCloudDataUpdated('users');
+                    }
+                },
+                (error) => console.error('Users snapshot error:', error)
+            );
+
+            if (unsubscribeChats) unsubscribeChats();
+            unsubscribeChats = onSnapshot(
+                chatsCollectionRef(),
+                (snapshot) => {
+                    const map = {};
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        map[docSnap.id] = Array.isArray(data.messages) ? data.messages : [];
+                    });
+                    window._dbChatsCache = map;
+                    if (typeof window.onCloudDataUpdated === 'function') {
+                        window.onCloudDataUpdated('chats');
+                    }
+                },
+                (error) => console.error('Chats snapshot error:', error)
+            );
+        }
+
+        window.cloudSaveUsers = async function (usersMap) {
+            if (!window._useCloudDB || !fbUser || !db) return;
+            try {
+                const entries = Object.entries(usersMap || {});
+                await Promise.all(
+                    entries.map(([email, data]) =>
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_users', email), data, { merge: true })
+                    )
+                );
+            } catch (err) {
+                console.error('cloudSaveUsers error:', err);
+            }
+        };
+
+        window.cloudSaveChats = async function (chatsMap) {
+            if (!window._useCloudDB || !fbUser || !db) return;
+            try {
+                const entries = Object.entries(chatsMap || {});
+                await Promise.all(
+                    entries.map(([threadKey, messages]) =>
+                        setDoc(
+                            doc(db, 'artifacts', appId, 'public', 'data', 'app_chats', threadKey),
+                            { messages: Array.isArray(messages) ? messages : [] },
+                            { merge: true }
+                        )
+                    )
+                );
+            } catch (err) {
+                console.error('cloudSaveChats error:', err);
+            }
+        };
+
+        window.initCloudDatabase = initCloudDatabase;
+        initCloudDatabase();
+    </script>
+
+    <script>
+        const STORAGE_USERS_KEY = 'daily_tasks_users_v1';
+        const STORAGE_SESSION_KEY = 'daily_tasks_session_v1';
+        const STORAGE_CHATS_KEY = 'daily_tasks_chats_v1';
+        const STORAGE_CHAT_READ_KEY = 'daily_tasks_chat_read_v1';
+        const CHAT_CHANNEL_NAME = 'daily_tasks_chat_channel_v1';
+
+        const THEMES = [
+            { id: 'brown', name: 'بني', bgFrom: '#f5efe6', bgTo: '#e8dcc8', card: '#ffffff', text: '#3e2723', accent: '#795548', soft: '#efebe9' },
+            { id: 'black', name: 'أسود', bgFrom: '#18181b', bgTo: '#09090b', card: '#27272a', text: '#f4f4f5', accent: '#111111', soft: '#3f3f46' },
+            { id: 'cream', name: 'سكري', bgFrom: '#fdfbf7', bgTo: '#f5efe2', card: '#ffffff', text: '#4a3f35', accent: '#b09a7a', soft: '#f3ede0' },
+            { id: 'burgundy', name: 'برغندي', bgFrom: '#faf0f2', bgTo: '#f2e1e6', card: '#ffffff', text: '#3d0c19', accent: '#800020', soft: '#f5dfe5' },
+            { id: 'navy', name: 'كحلي', bgFrom: '#f0f4f8', bgTo: '#dce6f2', card: '#ffffff', text: '#0f172a', accent: '#1e3a5f', soft: '#e2e8f0' }
+        ];
+
+        let authMode = 'login';
+        let currentUserEmail = null;
+        let remainingSeconds = 25 * 60;
+        let currentSessionSeconds = 25 * 60;
+        let timerInterval = null;
+        let activeChatPeerEmail = null;
+        let chatChannel = null;
+        let lastSeenMessageIds = new Set();
+
+        const TASK_REWARD_POINTS = 5;
+        const STUDY_HALF_HOUR_SECONDS = 30 * 60;
+        const STUDY_HALF_HOUR_POINTS = 8;
+
+        let viewingProfileEmail = null;
+        let draftProfileAvatar = '⚡';
+        let draftProfilePhoto = '';
+        let draftProfileAnim = 'float';
+        let modalProfileAvatar = '⚡';
+        let modalProfilePhoto = '';
+        const PROFILE_AVATARS = ['⚡', '🔥', '🦅', '🦁', '🎯', '💻', '🎧', '📚', '☕', '🚀'];
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function normalizeUsername(raw) {
+            return String(raw || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
+        }
+
+        function applyTheme(themeId) {
+            const t = THEMES.find(x => x.id === themeId) || THEMES.find(x => x.id === 'navy');
+            const root = document.documentElement;
+            root.style.setProperty('--bg-from', t.bgFrom);
+            root.style.setProperty('--bg-to', t.bgTo);
+            root.style.setProperty('--card-bg', t.card);
+            root.style.setProperty('--text-main', t.text);
+            root.style.setProperty('--accent', t.accent);
+            root.style.setProperty('--accent-soft', t.soft);
+        }
+
+        function ensureUserDefaults(u, email) {
+            if (!u.name) u.name = email ? email.split('@')[0] : 'مستخدم';
+            if (!u.username) u.username = normalizeUsername(email ? email.split('@')[0] : 'user') || 'user';
+            if (!Array.isArray(u.tasks)) u.tasks = [];
+            if (!Array.isArray(u.friends)) u.friends = [];
+            if (!Array.isArray(u.incomingRequests)) u.incomingRequests = [];
+            if (!Array.isArray(u.outgoingRequests)) u.outgoingRequests = [];
+            if (!u.themeId) u.themeId = 'navy';
+            if (!u.avatar) u.avatar = '⚡';
+            if (typeof u.photo !== 'string') u.photo = '';
+            if (typeof u.bio !== 'string') u.bio = 'لا يوجد بايو بعد.';
+            if (typeof u.vibe !== 'string') u.vibe = '';
+            if (!u.profileAnim) u.profileAnim = 'float';
+            if (typeof u.points !== 'number') u.points = 0;
+            if (typeof u.studyRemainderSeconds !== 'number') u.studyRemainderSeconds = 0;
+            return u;
+        }
+
+        function loadUsers() {
+            if (window._useCloudDB && window._dbUsersCache) {
+                return window._dbUsersCache;
+            }
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+            if (window._useCloudDB && typeof window.cloudSaveUsers === 'function') {
+                window._dbUsersCache = users;
+                window.cloudSaveUsers(users);
+            }
+        }
+
+        function loadChats() {
+            if (window._useCloudDB && window._dbChatsCache) {
+                return window._dbChatsCache;
+            }
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_CHATS_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveChats(chats) {
+            localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(chats));
+            if (window._useCloudDB && typeof window.cloudSaveChats === 'function') {
+                window._dbChatsCache = chats;
+                window.cloudSaveChats(chats);
+            }
+            notifyRealtimeChatUpdate();
+        }
+
+        function getChatThreadKey(emailA, emailB) {
+            return [String(emailA || '').toLowerCase(), String(emailB || '').toLowerCase()].sort().join('__');
+        }
+
+        function loadChatReadMap() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_CHAT_READ_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveChatReadMap(map) {
+            localStorage.setItem(STORAGE_CHAT_READ_KEY, JSON.stringify(map));
+        }
+
+        function markThreadAsRead(peerEmail) {
+            if (!currentUserEmail || !peerEmail) return;
+            const key = getChatThreadKey(currentUserEmail, peerEmail);
+            const readMap = loadChatReadMap();
+            if (!readMap[currentUserEmail]) readMap[currentUserEmail] = {};
+            readMap[currentUserEmail][key] = Date.now();
+            saveChatReadMap(readMap);
+            syncUnreadChatBadge();
+        }
+
+        function syncUnreadChatBadge() {
+            const badge = document.getElementById('unread-chat-badge');
+            if (!currentUserEmail || !badge) return;
+            const chats = loadChats();
+            const readMap = loadChatReadMap()[currentUserEmail] || {};
+            let unread = 0;
+            Object.entries(chats).forEach(([key, msgs]) => {
+                if (!key.includes(currentUserEmail.toLowerCase()) || !Array.isArray(msgs)) return;
+                const lastRead = Number(readMap[key] || 0);
+                unread += msgs.filter(m => m.sender !== currentUserEmail && Number(m.ts || 0) > lastRead).length;
+            });
+            badge.textContent = String(unread);
+            badge.classList.toggle('hidden', unread === 0);
+            syncIncomingRequestsBadge();
+        }
+
+        function notifyRealtimeChatUpdate() {
+            try {
+                if (chatChannel) chatChannel.postMessage({ type: 'chat_updated', ts: Date.now() });
+            } catch {}
+        }
+
+        function initRealtimeChatSync() {
+            if (typeof BroadcastChannel !== 'undefined' && !chatChannel) {
+                chatChannel = new BroadcastChannel(CHAT_CHANNEL_NAME);
+                chatChannel.onmessage = () => handleIncomingRealtimeChats();
+            }
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_CHATS_KEY) handleIncomingRealtimeChats();
+            });
+        }
+
+        function handleIncomingRealtimeChats() {
+            if (!currentUserEmail) return;
+            const chats = loadChats();
+            const users = loadUsers();
+            const chatViewOpen = !document.getElementById('chat-view').classList.contains('hidden');
+
+            Object.entries(chats).forEach(([key, msgs]) => {
+                if (!key.includes(currentUserEmail.toLowerCase()) || !Array.isArray(msgs)) return;
+                msgs.forEach(m => {
+                    const uniqueKey = `${key}:${m.id}`;
+                    if (lastSeenMessageIds.has(uniqueKey)) return;
+                    lastSeenMessageIds.add(uniqueKey);
+                    if (m.sender !== currentUserEmail) {
+                        const senderName = (users[m.sender] && users[m.sender].name) || m.sender;
+                        if (!(chatViewOpen && activeChatPeerEmail === m.sender)) {
+                            showToast(`رسالة جديدة من ${senderName} 💬`);
+                        }
+                    }
+                });
+            });
+
+            if (chatViewOpen && activeChatPeerEmail) {
+                markThreadAsRead(activeChatPeerEmail);
+                renderChatView();
+            } else {
+                syncUnreadChatBadge();
+            }
+        }
+
+        window.onCloudDataUpdated = function (type) {
+            if (!currentUserEmail) return;
+            if (type === 'users') {
+                updateHeaderInfo();
+                renderTasks();
+                renderFriends();
+                syncIncomingRequestsBadge();
+                if (!document.getElementById('profile-view').classList.contains('hidden')) {
+                    renderProfileView(viewingProfileEmail || currentUserEmail);
+                }
+            }
+            if (type === 'chats') {
+                handleIncomingRealtimeChats();
+            }
+        };
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const isReg = mode === 'register';
+            document.getElementById('register-fields').classList.toggle('hidden', !isReg);
+            document.getElementById('auth-submit-btn').textContent = isReg ? 'إنشاء حساب' : 'دخول';
+            document.getElementById('tab-login').classList.toggle('accent-btn', !isReg);
+            document.getElementById('tab-register').classList.toggle('accent-btn', isReg);
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            if (!email || !password) return;
+
+            const users = loadUsers();
+            if (authMode === 'register') {
+                const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+                const username = normalizeUsername(document.getElementById('auth-username').value) || normalizeUsername(email.split('@')[0]);
+                if (users[email]) {
+                    showToast('هذا البريد مسجل بالفعل');
+                    return;
+                }
+                const taken = Object.values(users).some(u => u.username === username);
+                if (taken) {
+                    showToast('اسم المستخدم محجوز، اختر اسماً آخر');
+                    return;
+                }
+                users[email] = ensureUserDefaults({
+                    name, username, password,
+                    tasks: [], friends: [], incomingRequests: [], outgoingRequests: [],
+                    themeId: 'navy', avatar: '⚡', bio: 'لا يوجد بايو بعد.', vibe: '', profileAnim: 'float', points: 0
+                }, email);
+                saveUsers(users);
+                loginSuccess(email);
+            } else {
+                const u = users[email];
+                if (!u || u.password !== password) {
+                    showToast('بيانات الدخول غير صحيحة');
+                    return;
+                }
+                loginSuccess(email);
+            }
+        }
+
+        function quickDemoLogin() {
+            const users = loadUsers();
+            const demoEmail = 'ahmad@demo.local';
+            const friendEmail = 'omar@demo.local';
+
+            if (!users[friendEmail]) {
+                users[friendEmail] = ensureUserDefaults({
+                    name: 'عمر محمود', username: 'omar_study', password: 'demo',
+                    tasks: [],
+                    friends: [demoEmail], incomingRequests: [], outgoingRequests: [],
+                    themeId: 'burgundy', avatar: '🔥',
+                    bio: 'طالب هندسة • أحب القهوة والتركيز الطويل ☕',
+                    vibe: '🎧 جلسة مراجعة', profileAnim: 'sparkle', points: 0
+                }, friendEmail);
+            }
+            if (!users[demoEmail]) {
+                users[demoEmail] = ensureUserDefaults({
+                    name: 'أحمد خالد', username: 'ahmad_dev', password: 'demo',
+                    tasks: [],
+                    friends: [friendEmail],
+                    incomingRequests: ['tariq@demo.local'],
+                    outgoingRequests: [],
+                    themeId: 'navy', avatar: '⚡',
+                    bio: 'أبني عادات يومية قوية وثابتة ⚡',
+                    vibe: '🎯 تركيز وإنجاز', profileAnim: 'float', points: 0
+                }, demoEmail);
+            }
+            if (!users['tariq@demo.local']) {
+                users['tariq@demo.local'] = ensureUserDefaults({
+                    name: 'طارق العلي', username: 'tariq_notes', password: 'demo',
+                    tasks: [],
+                    friends: [], incomingRequests: [], outgoingRequests: [demoEmail],
+                    themeId: 'brown', avatar: '🦅',
+                    bio: 'مهتم بالإنتاجية والتخطيط اليومي',
+                    vibe: '💻 يوم عمل هادئ', profileAnim: 'pulse', points: 0
+                }, 'tariq@demo.local');
+            }
+            saveUsers(users);
+            loginSuccess(demoEmail);
+        }
+
+        function loginSuccess(email) {
+            currentUserEmail = email;
+            localStorage.setItem(STORAGE_SESSION_KEY, email);
+            const users = loadUsers();
+            const me = users[email];
+            ensureUserDefaults(me, email);
+            saveUsers(users);
+
+            applyTheme(me.themeId);
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+
+            updateHeaderInfo();
+            renderTasks();
+            renderTimerDisplay(remainingSeconds);
+            syncIncomingRequestsBadge();
+            initRealtimeChatSync();
+            seedSeenMessagesForCurrentUser();
+            syncUnreadChatBadge();
+            switchSubView('tasks');
+        }
+
+        function seedSeenMessagesForCurrentUser() {
+            lastSeenMessageIds.clear();
+            const chats = loadChats();
+            Object.entries(chats).forEach(([key, msgs]) => {
+                if (!Array.isArray(msgs)) return;
+                msgs.forEach(m => lastSeenMessageIds.add(`${key}:${m.id}`));
+            });
+        }
+
+        function sendFriendRequest(e) {
+            e.preventDefault();
+            const input = document.getElementById('friend-username-input');
+            const targetUsername = normalizeUsername(input.value);
+            if (!targetUsername) return;
+
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const targetEntry = Object.entries(users).find(([, u]) => u.username === targetUsername);
+            if (!targetEntry) {
+                showToast('لم يتم العثور على هذا المستخدم');
+                return;
+            }
+            const [targetEmail, targetUser] = targetEntry;
+            ensureUserDefaults(targetUser, targetEmail);
+
+            if (targetEmail === currentUserEmail) {
+                showToast('لا يمكنك إرسال طلب صداقة لنفسك');
+                return;
+            }
+            if (me.friends.includes(targetEmail)) {
+                showToast('هذا المستخدم صديقك بالفعل');
+                return;
+            }
+            if (me.outgoingRequests.includes(targetEmail)) {
+                showToast('تم إرسال الطلب مسبقاً');
+                return;
+            }
+
+            me.outgoingRequests.push(targetEmail);
+            targetUser.incomingRequests.push(currentUserEmail);
+            saveUsers(users);
+            input.value = '';
+            renderFriends();
+            showToast('تم إرسال طلب الصداقة');
+        }
+
+        function acceptFriendRequest(senderEmail) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const sender = users[senderEmail];
+            if (!me || !sender) return;
+
+            me.incomingRequests = me.incomingRequests.filter(x => x !== senderEmail);
+            sender.outgoingRequests = sender.outgoingRequests.filter(x => x !== currentUserEmail);
+            if (!me.friends.includes(senderEmail)) me.friends.push(senderEmail);
+            if (!sender.friends.includes(currentUserEmail)) sender.friends.push(currentUserEmail);
+
+            saveUsers(users);
+            syncIncomingRequestsBadge();
+            renderFriends();
+            showToast('تمت إضافة الصديق ✨');
+        }
+
+        function declineFriendRequest(senderEmail) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const sender = users[senderEmail];
+            if (me) me.incomingRequests = me.incomingRequests.filter(x => x !== senderEmail);
+            if (sender) sender.outgoingRequests = sender.outgoingRequests.filter(x => x !== currentUserEmail);
+            saveUsers(users);
+            syncIncomingRequestsBadge();
+            renderFriends();
+            showToast('تم رفض الطلب');
+        }
+
+        function cancelOutgoingRequest(targetEmail) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const target = users[targetEmail];
+            if (me) me.outgoingRequests = me.outgoingRequests.filter(x => x !== targetEmail);
+            if (target) target.incomingRequests = target.incomingRequests.filter(x => x !== currentUserEmail);
+            saveUsers(users);
+            renderFriends();
+            showToast('تم إلغاء الطلب');
+        }
+
+        function removeFriend(friendEmail) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const friend = users[friendEmail];
+            if (me) me.friends = me.friends.filter(x => x !== friendEmail);
+            if (friend) friend.friends = friend.friends.filter(x => x !== currentUserEmail);
+            saveUsers(users);
+            renderFriends();
+            showToast('تمت إزالة الصديق');
+        }
+
+        function renderFriends() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+
+            const incomingEl = document.getElementById('incoming-requests-list');
+            incomingEl.innerHTML = (me.incomingRequests || []).length ? me.incomingRequests.map(email => {
+                const u = users[email] || { name: email, username: 'user', avatar: '⚡' };
+                return `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl accent-soft-bg">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-xl">${escapeHtml(u.avatar || '⚡')}</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-extrabold truncate">${escapeHtml(u.name)}</p>
+                                <p class="text-xs opacity-75 truncate">@${escapeHtml(u.username || 'user')}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="acceptFriendRequest('${email}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold accent-btn">قبول</button>
+                            <button type="button" onclick="declineFriendRequest('${email}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-rose-600">رفض</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') : '<p class="text-xs opacity-65">لا توجد طلبات واردة.</p>';
+
+            const outgoingEl = document.getElementById('outgoing-requests-list');
+            outgoingEl.innerHTML = (me.outgoingRequests || []).length ? me.outgoingRequests.map(email => {
+                const u = users[email] || { name: email, username: 'user', avatar: '⚡' };
+                return `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl accent-soft-bg">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-xl">${escapeHtml(u.avatar || '⚡')}</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-extrabold truncate">${escapeHtml(u.name)}</p>
+                                <p class="text-xs opacity-75 truncate">@${escapeHtml(u.username || 'user')}</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="cancelOutgoingRequest('${email}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900">إلغاء</button>
+                    </div>
+                `;
+            }).join('') : '<p class="text-xs opacity-65">لا توجد طلبات صادرة.</p>';
+
+            const friendsEl = document.getElementById('friends-list');
+            const friends = me.friends || [];
+            friendsEl.innerHTML = friends.length ? friends.map(email => {
+                const u = users[email];
+                if (!u) return '';
+                ensureUserDefaults(u, email);
+                const done = (u.tasks || []).filter(t => t.completed).length;
+                const total = (u.tasks || []).length;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl accent-soft-bg">
+                        <button type="button" onclick="openFriendProfile('${email}')" class="flex items-center gap-3 text-right flex-1 min-w-0 hover:opacity-85 transition">
+                            <span class="w-10 h-10 rounded-2xl bg-white flex items-center justify-center text-xl shrink-0">${escapeHtml(u.avatar)}</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-extrabold truncate">${escapeHtml(u.name)}</p>
+                                <p class="text-xs opacity-75 truncate">@${escapeHtml(u.username || 'user')} • ${done}/${total} مهام</p>
+                            </div>
+                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openChatWithFriend('${email}')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold accent-btn">محادثة</button>
+                            <button type="button" onclick="openFriendProfile('${email}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900 accent-ring">البروفايل</button>
+                            <button type="button" onclick="removeFriend('${email}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-rose-600">إزالة</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') : '<p class="text-xs opacity-65">قائمة الأصدقاء فارغة حالياً.</p>';
+        }
+
+        function openChatWithFriend(friendEmail) {
+            activeChatPeerEmail = friendEmail;
+            switchSubView('chat');
+        }
+
+        function openChatPeerProfile() {
+            if (!activeChatPeerEmail) return;
+            openFriendProfile(activeChatPeerEmail);
+        }
+
+        function formatChatTime(ts) {
+            try {
+                return new Date(ts).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return '';
+            }
+        }
+
+        function renderChatView() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const peerEmail = activeChatPeerEmail;
+            const peer = peerEmail ? users[peerEmail] : null;
+
+            const nameEl = document.getElementById('chat-peer-name');
+            const handleEl = document.getElementById('chat-peer-handle');
+            const avatarEl = document.getElementById('chat-peer-avatar');
+            const profileBtn = document.getElementById('chat-open-profile-btn');
+            const msgBox = document.getElementById('chat-messages-box');
+            const inputEl = document.getElementById('chat-message-input');
+            const sendBtn = document.getElementById('chat-send-btn');
+
+            if (!peer || !me || !(me.friends || []).includes(peerEmail)) {
+                nameEl.textContent = 'اختر صديقاً للمحادثة';
+                handleEl.textContent = '@username';
+                renderAvatarContent(avatarEl, { avatar: '💬', photo: '' });
+                profileBtn.classList.add('hidden');
+                inputEl.disabled = true;
+                sendBtn.disabled = true;
+                msgBox.innerHTML = '<div class="h-full flex items-center justify-center text-xs opacity-65">اذهب إلى قائمة الأصدقاء واضغط «محادثة» لبدء الدردشة 💬</div>';
+                return;
+            }
+
+            ensureUserDefaults(peer, peerEmail);
+            nameEl.textContent = peer.name;
+            handleEl.textContent = `@${peer.username}`;
+            renderAvatarContent(avatarEl, peer);
+            profileBtn.classList.remove('hidden');
+            inputEl.disabled = false;
+            sendBtn.disabled = false;
+
+            const chats = loadChats();
+            const key = getChatThreadKey(currentUserEmail, peerEmail);
+            const messages = Array.isArray(chats[key]) ? chats[key] : [];
+
+            if (!messages.length) {
+                msgBox.innerHTML = `<div class="h-full flex items-center justify-center text-xs opacity-65">ابدأ محادثة مع ${escapeHtml(peer.name)} ⚡</div>`;
+                return;
+            }
+
+            msgBox.innerHTML = messages.map(m => {
+                const isMine = m.sender === currentUserEmail;
+                return `
+                    <div class="flex ${isMine ? 'justify-start' : 'justify-end'}">
+                        <div class="max-w-[78%] px-3.5 py-2.5 rounded-2xl shadow-sm ${isMine ? 'accent-btn rounded-br-sm' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm'}">
+                            <p class="text-sm font-semibold break-words whitespace-pre-line">${escapeHtml(m.text)}</p>
+                            <p class="text-[10px] mt-1 ${isMine ? 'opacity-80 text-left' : 'opacity-60 text-left'}">${escapeHtml(formatChatTime(m.ts))}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            if (!activeChatPeerEmail || !currentUserEmail) return;
+
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me || !(me.friends || []).includes(activeChatPeerEmail)) {
+                showToast('يمكنك المحادثة مع الأصدقاء فقط');
+                return;
+            }
+
+            const input = document.getElementById('chat-message-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const chats = loadChats();
+            const key = getChatThreadKey(currentUserEmail, activeChatPeerEmail);
+            if (!Array.isArray(chats[key])) chats[key] = [];
+
+            chats[key].push({
+                id: Date.now(),
+                sender: currentUserEmail,
+                text,
+                ts: Date.now()
+            });
+            saveChats(chats);
+
+            input.value = '';
+            renderChatView();
+        }
+
+        function switchSubView(viewName) {
+            document.getElementById('tasks-view').classList.toggle('hidden', viewName !== 'tasks');
+            document.getElementById('timer-view').classList.toggle('hidden', viewName !== 'timer');
+            document.getElementById('friends-view').classList.toggle('hidden', viewName !== 'friends');
+            document.getElementById('chat-view').classList.toggle('hidden', viewName !== 'chat');
+            document.getElementById('profile-view').classList.toggle('hidden', viewName !== 'profile');
+            document.getElementById('back-to-tasks-btn').classList.toggle('hidden', viewName === 'tasks');
+
+            if (viewName === 'timer') renderTimerDisplay(remainingSeconds);
+            if (viewName === 'friends') renderFriends();
+            if (viewName === 'chat') {
+                if (activeChatPeerEmail) markThreadAsRead(activeChatPeerEmail);
+                renderChatView();
+            }
+            if (viewName === 'profile') renderProfileView(viewingProfileEmail || currentUserEmail);
+            syncIncomingRequestsBadge();
+            syncUnreadChatBadge();
+        }
+
+        function openFriendProfile(friendEmail) {
+            viewingProfileEmail = friendEmail;
+            switchSubView('profile');
+        }
+
+        function selectProfileAnim(anim) {
+            draftProfileAnim = anim;
+            document.querySelectorAll('.profile-anim-btn').forEach(btn => {
+                const active = btn.dataset.anim === anim;
+                btn.classList.toggle('accent-btn', active);
+                btn.classList.toggle('border-slate-200', !active);
+            });
+            applyAvatarAnimationClass(document.getElementById('profile-avatar-box'), anim);
+        }
+
+        function applyAvatarAnimationClass(el, anim) {
+            if (!el) return;
+            el.classList.remove('profile-anim-float', 'profile-anim-pulse', 'profile-anim-sparkle');
+            if (anim === 'float') el.classList.add('profile-anim-float');
+            if (anim === 'pulse') el.classList.add('profile-anim-pulse');
+            if (anim === 'sparkle') el.classList.add('profile-anim-sparkle');
+        }
+
+        function renderProfileView(targetEmail) {
+            const users = loadUsers();
+            const email = targetEmail || currentUserEmail;
+            const profileUser = users[email];
+            if (!profileUser) return;
+            ensureUserDefaults(profileUser, email);
+
+            const isOwnProfile = email === currentUserEmail;
+            const avatarBox = document.getElementById('profile-avatar-box');
+            renderAvatarContent(avatarBox, profileUser);
+            applyAvatarAnimationClass(avatarBox, profileUser.profileAnim);
+
+            const pointsBadge = document.getElementById('profile-points-badge');
+            if (pointsBadge) {
+                const pts = Number(profileUser.points || 0);
+                pointsBadge.textContent = `⭐ ${pts} ${pts === 1 ? 'نقطة' : 'نقاط'}`;
+            }
+
+            document.getElementById('profile-display-name').textContent = profileUser.name;
+            document.getElementById('profile-display-handle').textContent = `@${profileUser.username}`;
+            document.getElementById('profile-display-vibe').textContent = profileUser.vibe || '';
+            document.getElementById('profile-display-bio').textContent = profileUser.bio || 'لا يوجد بايو بعد.';
+            document.getElementById('profile-badge-pill').textContent = isOwnProfile ? 'حسابي' : 'صديق';
+            document.getElementById('edit-profile-btn').classList.toggle('hidden', !isOwnProfile);
+            document.getElementById('profile-back-friend-btn').classList.toggle('hidden', isOwnProfile);
+
+            const doneCount = (profileUser.tasks || []).filter(t => t.completed).length;
+            const totalCount = (profileUser.tasks || []).length;
+            document.getElementById('profile-stat-done').textContent = String(doneCount);
+            document.getElementById('profile-stat-total').textContent = String(totalCount);
+            document.getElementById('profile-stat-friends').textContent = String((profileUser.friends || []).length);
+
+            const editor = document.getElementById('profile-editor-form');
+            editor.classList.toggle('hidden', !isOwnProfile);
+            if (isOwnProfile) {
+                draftProfileAvatar = profileUser.avatar;
+                draftProfilePhoto = profileUser.photo || '';
+                draftProfileAnim = profileUser.profileAnim;
+                document.getElementById('profile-vibe-input').value = profileUser.vibe || '';
+                document.getElementById('profile-bio-input').value = profileUser.bio || '';
+                selectProfileAnim(draftProfileAnim);
+            }
+        }
+
+        function renderAvatarContent(box, userObj) {
+            if (!box) return;
+            if (userObj && userObj.photo) {
+                box.innerHTML = `<img src="${escapeHtml(userObj.photo)}" alt="صورة البروفايل" class="w-full h-full object-cover rounded-3xl">`;
+            } else {
+                box.textContent = (userObj && userObj.avatar) || '⚡';
+            }
+        }
+
+        function saveProfileCustomization(e) {
+            e.preventDefault();
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+
+            me.profileAnim = draftProfileAnim || 'none';
+            me.vibe = document.getElementById('profile-vibe-input').value.trim();
+            me.bio = document.getElementById('profile-bio-input').value.trim() || 'لا يوجد بايو بعد.';
+            saveUsers(users);
+
+            updateHeaderInfo();
+            renderProfileView(currentUserEmail);
+            showToast('تم حفظ البروفايل ✨');
+        }
+
+        function updateHeaderInfo() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            document.getElementById('header-user-name').textContent = me.name;
+            document.getElementById('header-user-handle').textContent = `@${me.username}`;
+            document.getElementById('header-date').textContent = new Date().toLocaleDateString('ar', {
+                weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+            });
+        }
+
+        function openDrawer() {
+            document.getElementById('drawer-overlay').classList.remove('hidden');
+            document.getElementById('nav-drawer').classList.remove('translate-x-full');
+            syncIncomingRequestsBadge();
+            syncUnreadChatBadge();
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer-overlay').classList.add('hidden');
+            document.getElementById('nav-drawer').classList.add('translate-x-full');
+        }
+
+        function navigateFromDrawer(viewName) {
+            closeDrawer();
+            if (viewName === 'profile') viewingProfileEmail = currentUserEmail;
+            switchSubView(viewName);
+        }
+
+        function openThemeModalFromDrawer() {
+            closeDrawer();
+            openThemeModal();
+        }
+
+        function openThemeModal() {
+            const grid = document.getElementById('themes-grid');
+            const users = loadUsers();
+            const activeId = (users[currentUserEmail] && users[currentUserEmail].themeId) || 'navy';
+            grid.innerHTML = THEMES.map(t => `
+                <button type="button" onclick="selectTheme('${t.id}')" class="p-3 rounded-2xl border text-right flex items-center gap-2.5 transition ${t.id === activeId ? 'border-slate-500 ring-2 ring-slate-200' : 'border-slate-200'}">
+                    <span class="w-6 h-6 rounded-full shrink-0 border border-black/10" style="background:${t.accent}"></span>
+                    <span class="text-xs font-extrabold">${escapeHtml(t.name)}</span>
+                </button>
+            `).join('');
+            document.getElementById('theme-modal').classList.remove('hidden');
+        }
+
+        function closeThemeModal() {
+            document.getElementById('theme-modal').classList.add('hidden');
+        }
+
+        function selectTheme(themeId) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (me) {
+                me.themeId = themeId;
+                saveUsers(users);
+            }
+            applyTheme(themeId);
+            closeThemeModal();
+            showToast('تم تغيير الثيم ✨');
+        }
+
+        function syncIncomingRequestsBadge() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const count = (me && Array.isArray(me.incomingRequests)) ? me.incomingRequests.length : 0;
+            const badge = document.getElementById('incoming-requests-badge');
+            const drawerBadge = document.getElementById('drawer-badge');
+            if (badge) {
+                badge.textContent = String(count);
+                badge.classList.toggle('hidden', count === 0);
+            }
+            const unreadChat = Number(document.getElementById('unread-chat-badge')?.textContent || 0);
+            const totalBadge = count + unreadChat;
+            if (drawerBadge) {
+                drawerBadge.textContent = String(totalBadge);
+                drawerBadge.classList.toggle('hidden', totalBadge === 0);
+            }
+        }
+
+        function addTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            ensureUserDefaults(me, currentUserEmail);
+            me.tasks.unshift({ id: Date.now(), text, completed: false });
+            saveUsers(users);
+            input.value = '';
+            renderTasks();
+        }
+
+        function toggleTask(taskId) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            const task = me.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.completed = !task.completed;
+            me.points = Math.max(0, Number(me.points || 0) + (task.completed ? TASK_REWARD_POINTS : -TASK_REWARD_POINTS));
+            saveUsers(users);
+            renderTasks();
+            if (task.completed) showToast(`+${TASK_REWARD_POINTS} نقاط لإنجاز المهمة ⭐`);
+        }
+
+        function deleteTask(taskId) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            const task = me.tasks.find(t => t.id === taskId);
+            if (task && task.completed) {
+                me.points = Math.max(0, Number(me.points || 0) - TASK_REWARD_POINTS);
+            }
+            me.tasks = me.tasks.filter(t => t.id !== taskId);
+            saveUsers(users);
+            renderTasks();
+        }
+
+        function clearCompletedTasks() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            const removedCompleted = me.tasks.filter(t => t.completed).length;
+            me.tasks = me.tasks.filter(t => !t.completed);
+            me.points = Math.max(0, Number(me.points || 0) - removedCompleted * TASK_REWARD_POINTS);
+            saveUsers(users);
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const list = document.getElementById('tasks-list');
+            const summary = document.getElementById('tasks-summary');
+            if (!me || !list) return;
+            const tasks = me.tasks || [];
+            const done = tasks.filter(t => t.completed).length;
+            const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+            summary.textContent = `${done} من ${tasks.length} منجزة • ${Number(me.points || 0)} نقطة`;
+            const progressBar = document.getElementById('tasks-progress-bar');
+            const progressPercent = document.getElementById('tasks-progress-percent');
+            if (progressBar) progressBar.style.width = `${percent}%`;
+            if (progressPercent) progressPercent.textContent = `${percent}%`;
+            list.innerHTML = tasks.length ? tasks.map(t => `
+                <div class="app-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <button type="button" onclick="toggleTask(${t.id})" class="flex items-center gap-3 text-right flex-1 min-w-0">
+                        <span class="w-6 h-6 rounded-xl flex items-center justify-center text-xs font-black ${t.completed ? 'accent-btn' : 'border border-slate-300 bg-white text-slate-900'}">${t.completed ? '✓' : ''}</span>
+                        <span class="text-sm font-bold truncate ${t.completed ? 'line-through opacity-60' : ''}">${escapeHtml(t.text)}</span>
+                    </button>
+                    <button type="button" onclick="deleteTask(${t.id})" class="px-2.5 py-1 rounded-xl text-xs font-bold text-rose-600 bg-rose-50">حذف</button>
+                </div>
+            `).join('') : '<div class="app-card rounded-2xl p-6 text-center text-xs opacity-65">لا توجد مهام بعد، أضف أول مهمة ⚡</div>';
+        }
+
+        function formatHMS(totalSec) {
+            const s = Math.max(0, Math.floor(totalSec));
+            const h = String(Math.floor(s / 3600)).padStart(2, '0');
+            const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            const sec = String(s % 60).padStart(2, '0');
+            return `${h}:${m}:${sec}`;
+        }
+
+        function renderTimerDisplay(sec) {
+            const el = document.getElementById('timer-display');
+            if (el) el.textContent = formatHMS(sec);
+        }
+
+        function setPresetMinutes(mins) {
+            stopTimer();
+            remainingSeconds = Math.min(24 * 3600, mins * 60);
+            currentSessionSeconds = remainingSeconds;
+            renderTimerDisplay(remainingSeconds);
+        }
+
+        function applyCustomTime() {
+            stopTimer();
+            const h = Math.max(0, Math.min(24, Number(document.getElementById('custom-hours').value) || 0));
+            const m = Math.max(0, Math.min(59, Number(document.getElementById('custom-minutes').value) || 0));
+            const s = Math.max(0, Math.min(59, Number(document.getElementById('custom-seconds').value) || 0));
+            const total = Math.min(24 * 3600, h * 3600 + m * 60 + s);
+            remainingSeconds = total > 0 ? total : 25 * 60;
+            currentSessionSeconds = remainingSeconds;
+            renderTimerDisplay(remainingSeconds);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            const btn = document.getElementById('timer-toggle-btn');
+            if (btn) btn.textContent = '▶ بدء العد';
+        }
+
+        function awardStudyPoints(elapsedSec) {
+            if (!currentUserEmail || elapsedSec <= 0) return;
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            const pool = Number(me.studyRemainderSeconds || 0) + elapsedSec;
+            const blocks = Math.floor(pool / STUDY_HALF_HOUR_SECONDS);
+            me.studyRemainderSeconds = pool % STUDY_HALF_HOUR_SECONDS;
+            if (blocks > 0) {
+                const earned = blocks * STUDY_HALF_HOUR_POINTS;
+                me.points = Number(me.points || 0) + earned;
+                showToast(`+${earned} نقاط لنصف ساعة دراسة ⭐`);
+            }
+            saveUsers(users);
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle-btn');
+            if (timerInterval) {
+                const elapsed = Math.max(0, currentSessionSeconds - remainingSeconds);
+                awardStudyPoints(elapsed);
+                currentSessionSeconds = remainingSeconds;
+                stopTimer();
+                return;
+            }
+            if (remainingSeconds <= 0) remainingSeconds = 25 * 60;
+            currentSessionSeconds = remainingSeconds;
+            if (btn) btn.textContent = '⏸ إيقاف مؤقت';
+            timerInterval = setInterval(() => {
+                remainingSeconds -= 1;
+                renderTimerDisplay(remainingSeconds);
+                if (remainingSeconds <= 0) {
+                    const elapsed = currentSessionSeconds;
+                    stopTimer();
+                    awardStudyPoints(elapsed);
+                    remainingSeconds = 25 * 60;
+                    currentSessionSeconds = remainingSeconds;
+                    renderTimerDisplay(remainingSeconds);
+                    showToast('انتهت جلسة الدراسة! 🎉');
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            stopTimer();
+            remainingSeconds = 25 * 60;
+            currentSessionSeconds = remainingSeconds;
+            renderTimerDisplay(remainingSeconds);
+        }
+
+        function openEditProfileModal() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            modalProfileAvatar = me.avatar || '⚡';
+            modalProfilePhoto = me.photo || '';
+            document.getElementById('edit-profile-name-input').value = me.name;
+            document.getElementById('edit-profile-username-input').value = me.username;
+            renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: modalProfilePhoto });
+            document.getElementById('edit-avatar-choices').innerHTML = PROFILE_AVATARS.map(emoji => `
+                <button type="button" onclick="selectModalAvatar('${emoji}')" class="w-10 h-10 rounded-2xl text-xl flex items-center justify-center accent-soft-bg">${emoji}</button>
+            `).join('');
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        }
+
+        function closeEditProfileModal() {
+            document.getElementById('edit-profile-modal').classList.add('hidden');
+        }
+
+        function selectModalAvatar(emoji) {
+            modalProfileAvatar = emoji;
+            modalProfilePhoto = '';
+            renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: '' });
+        }
+
+        function handleEditProfilePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('حجم الصورة كبير، اختر صورة أقل من 1.5MB');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                modalProfilePhoto = String(reader.result || '');
+                renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: modalProfilePhoto });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearEditProfilePhoto() {
+            modalProfilePhoto = '';
+            const inp = document.getElementById('edit-profile-photo-input');
+            if (inp) inp.value = '';
+            renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: '' });
+        }
+
+        function saveProfileIdentity(e) {
+            e.preventDefault();
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            const newName = document.getElementById('edit-profile-name-input').value.trim();
+            const newUsername = normalizeUsername(document.getElementById('edit-profile-username-input').value);
+            if (!newName || !newUsername) {
+                showToast('يرجى إدخال الاسم واسم المستخدم');
+                return;
+            }
+            const taken = Object.entries(users).some(([email, u]) => email !== currentUserEmail && u.username === newUsername);
+            if (taken) {
+                showToast('اسم المستخدم مستخدم بالفعل');
+                return;
+            }
+            me.name = newName;
+            me.username = newUsername;
+            me.avatar = modalProfileAvatar;
+            me.photo = modalProfilePhoto;
+            saveUsers(users);
+            closeEditProfileModal();
+            updateHeaderInfo();
+            renderProfileView(currentUserEmail);
+            showToast('تم تحديث الملف الشخصي ✨');
+        }
+
+        function logoutUser() {
+            closeDrawer();
+            stopTimer();
+            currentUserEmail = null;
+            localStorage.removeItem(STORAGE_SESSION_KEY);
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedSession = localStorage.getItem(STORAGE_SESSION_KEY);
+            const users = loadUsers();
+            if (savedSession && users[savedSession]) {
+                loginSuccess(savedSession);
+            } else {
+                applyTheme('navy');
+            }
+        });
+    </script>
+</body>
+</html>
