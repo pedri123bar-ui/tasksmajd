@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مهامي اليومية — تنظيم، مؤقت، بروفايل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-from: #f0f4f8;
+            --bg-to: #dce6f2;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --accent: #1e3a5f;
+            --accent-soft: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, var(--bg-from), var(--bg-to));
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-card {
+            background: var(--card-bg);
+            border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+        }
+
+        .accent-btn {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .accent-soft-bg {
+            background: var(--accent-soft);
+            color: var(--text-main);
+        }
+
+        .accent-ring:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+            border-color: var(--accent);
+        }
+
+        @keyframes profileFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes profilePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.07); }
+        }
+        @keyframes profileSparkle {
+            0%, 100% { transform: rotate(0deg) scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+            50% { transform: rotate(4deg) scale(1.05); box-shadow: 0 0 18px 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+        }
+        .profile-anim-float { animation: profileFloat 2.6s ease-in-out infinite; }
+        .profile-anim-pulse { animation: profilePulse 2s ease-in-out infinite; }
+        .profile-anim-sparkle { animation: profileSparkle 2.4s ease-in-out infinite; }
+
+        .toast-enter {
+            animation: toastIn 0.25s ease-out forwards;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-slate-300">
+
+    <!-- إشعار منبثق -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-2xl text-sm font-bold shadow-lg accent-btn toast-enter"></div>
+
+    <!-- شاشة تسجيل الدخول / إنشاء حساب -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md app-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 mx-auto rounded-3xl accent-soft-bg flex items-center justify-center text-3xl shadow-sm">⚡</div>
+                <h1 class="text-2xl font-black">مهامي اليومية</h1>
+                <p class="text-xs opacity-75">تنظيم المهام، مؤقت دراسة وبروفايل خاص بك</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl accent-soft-bg">
+                <button id="tab-login" type="button" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-extrabold accent-btn transition">تسجيل الدخول</button>
+                <button id="tab-register" type="button" onclick="setAuthMode('register')" class="py-2 rounded-xl text-xs font-extrabold transition">حساب جديد</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+                <div id="register-fields" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الاسم الكامل</label>
+                        <input id="auth-name" type="text" placeholder="مثال: أحمد خالد" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اسم المستخدم (بدون @)</label>
+                        <input id="auth-username" type="text" placeholder="ahmad_dev" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">البريد الإلكتروني</label>
+                    <input id="auth-email" type="email" required placeholder="name@example.com" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور</label>
+                    <input id="auth-password" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition hover:opacity-95">دخول</button>
+            </form>
+
+            <div class="pt-2 border-t border-slate-200 space-y-2">
+                <button type="button" onclick="signInWithGoogle()" class="w-full py-2.5 rounded-2xl text-xs font-extrabold border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 transition flex items-center justify-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/>
+                        <path fill="#34A853" d="M3.5 7.4l3.2 2.3C7.5 7.8 9.6 6.2 12 6.2c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 8.2 2.4 4.9 4.5 3.5 7.4z"/>
+                        <path fill="#FBBC05" d="M12 21.6c2.6 0 4.8-.9 6.4-2.4l-3-2.5c-.8.6-1.9 1.1-3.4 1.1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5c1.5 3.2 4.9 5.4 8.8 5.4z"/>
+                        <path fill="#4285F4" d="M21.2 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.2 1.1-.9 2-1.9 2.6l3 2.5c1.7-1.6 2.6-4 2.6-7.4z"/>
+                    </svg>
+                    <span>المتابعة بحساب Google</span>
+                </button>
+                <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-2xl text-xs font-extrabold accent-soft-bg hover:opacity-90 transition">
+                    ⚡ تجربة سريعة بحساب جاهز
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        <!-- الهيدر -->
+        <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 border-b border-slate-200">
+            <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="openDrawer()" aria-label="القائمة" class="relative w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-lg font-black hover:opacity-90 transition shrink-0">
+                        ☰
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span id="header-user-name" class="text-sm font-extrabold text-slate-900 truncate">مستخدم</span>
+                            <span id="header-user-handle" class="text-[11px] font-bold text-slate-600 truncate">@user</span>
+                        </div>
+                        <p id="header-date" class="text-[11px] text-slate-500 truncate"></p>
+                    </div>
+                </div>
+
+                <button id="back-to-tasks-btn" type="button" onclick="switchSubView('tasks')" class="hidden px-3.5 py-2 rounded-2xl text-xs font-extrabold accent-soft-bg hover:opacity-90 transition shrink-0">
+                    ← المهام
+                </button>
+            </div>
+        </header>
+
+        <!-- القائمة الجانبية (ثلاثة خطوط) -->
+        <div id="drawer-overlay" onclick="closeDrawer()" class="fixed inset-0 z-40 hidden bg-black/30 backdrop-blur-[1px]"></div>
+        <aside id="nav-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 max-w-[85vw] translate-x-full transition-transform duration-200 app-card shadow-2xl p-5 flex flex-col justify-between">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <span class="text-base font-black">القائمة</span>
+                    <button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-xl accent-soft-bg font-bold">✕</button>
+                </div>
+
+                <nav class="space-y-2">
+                    <button type="button" onclick="navigateFromDrawer('tasks')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>✅ المهام اليومية</span>
+                    </button>
+                    <button type="button" onclick="navigateFromDrawer('timer')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>⏱️ مؤقت الدراسة</span>
+                        <span class="text-xs opacity-70">حتى 24 ساعة</span>
+                    </button>
+                    <button type="button" onclick="navigateFromDrawer('profile')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>🪪 البروفايل</span>
+                        <span class="text-xs opacity-70">حسابي</span>
+                    </button>
+                    <button type="button" onclick="openThemeModalFromDrawer()" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold accent-soft-bg hover:opacity-90 transition text-right">
+                        <span>🎨 الثيمات</span>
+                        <span class="text-xs opacity-70">5 ثيمات</span>
+                    </button>
+                </nav>
+            </div>
+
+            <button type="button" onclick="logoutUser()" class="w-full py-3 rounded-2xl text-sm font-extrabold bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+                تسجيل الخروج
+            </button>
+        </aside>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
+
+            <!-- واجهة المهام -->
+            <section id="tasks-view" class="space-y-5">
+                <div class="app-card rounded-3xl p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-black">مهامي اليوم</h2>
+                            <p id="tasks-summary" class="text-xs opacity-70">0 من 0 منجزة</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="openBulkImportModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold accent-soft-bg hover:opacity-90 transition">
+                                📋 استيراد عدة
+                            </button>
+                            <button type="button" onclick="clearCompletedTasks()" class="px-3 py-1.5 rounded-xl text-xs font-bold accent-soft-bg hover:opacity-90 transition">
+                                حذف المنجزة
+                            </button>
+                        </div>
+                    </div>
+
+                    <form onsubmit="addTask(event)" class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="task-input" type="text" required placeholder="أضف مهمة جديدة..." class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                        <button type="submit" class="px-6 py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition hover:opacity-95">
+                            إضافة
+                        </button>
+                    </form>
+                </div>
+
+                <!-- شريط تقدم المهام -->
+                <div class="app-card rounded-2xl p-3.5 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between text-xs font-extrabold">
+                        <span>نسبة الإنجاز</span>
+                        <span id="tasks-progress-percent">0%</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full overflow-hidden accent-soft-bg">
+                        <div id="tasks-progress-bar" class="h-full w-0 rounded-full accent-btn transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <div id="tasks-list" class="space-y-2.5"></div>
+            </section>
+
+            <!-- واجهة المؤقت النظامي -->
+            <section id="timer-view" class="hidden space-y-5">
+                <div class="app-card rounded-3xl p-6 sm:p-8 shadow-sm text-center space-y-6">
+                    <div class="space-y-1">
+                        <h2 class="text-xl font-black">مؤقت الدراسة والتركيز</h2>
+                        <p class="text-xs opacity-70">عدّاد رقمي نظامي حتى 24 ساعة</p>
+                    </div>
+
+                    <div id="timer-display" class="text-5xl sm:text-7xl font-black tracking-wider tabular-nums py-4 rounded-3xl accent-soft-bg">
+                        00:25:00
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2.5">
+                        <button type="button" onclick="setPresetMinutes(15)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">15 د</button>
+                        <button type="button" onclick="setPresetMinutes(25)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">25 د</button>
+                        <button type="button" onclick="setPresetMinutes(50)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">50 د</button>
+                        <button type="button" onclick="setPresetMinutes(120)" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-soft-bg">ساعتان</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 max-w-sm mx-auto text-right">
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">ساعة</label>
+                            <input id="custom-hours" type="number" min="0" max="24" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm text-center accent-ring">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">دقيقة</label>
+                            <input id="custom-minutes" type="number" min="0" max="59" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm text-center accent-ring">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">ثانية</label>
+                            <input id="custom-seconds" type="number" min="0" max="59" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm text-center accent-ring">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="timer-toggle-btn" type="button" onclick="toggleTimer()" class="px-7 py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition">
+                            ▶ بدء العد
+                        </button>
+                        <button type="button" onclick="applyCustomTime()" class="px-5 py-3 rounded-2xl text-sm font-bold accent-soft-bg transition">
+                            تطبيق الوقت
+                        </button>
+                        <button type="button" onclick="resetTimer()" class="px-5 py-3 rounded-2xl text-sm font-bold border border-slate-200 bg-white text-slate-900 transition">
+                            إعادة ضبط
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- واجهة البروفايل -->
+            <section id="profile-view" class="hidden space-y-5">
+                <div class="app-card rounded-3xl p-6 shadow-sm space-y-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <div class="flex flex-col items-center gap-1.5 shrink-0">
+                                <div id="profile-avatar-box" class="w-20 h-20 rounded-3xl accent-soft-bg flex items-center justify-center text-4xl shadow-sm overflow-hidden profile-anim-float">⚡</div>
+                                <span id="profile-points-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold accent-soft-bg whitespace-nowrap">⭐ 0 نقاط</span>
+                            </div>
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 id="profile-display-name" class="text-xl font-black truncate">الاسم</h2>
+                                    <span id="profile-badge-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold accent-soft-bg">حسابي</span>
+                                    <button id="edit-profile-btn" type="button" onclick="openEditProfileModal()" class="px-3 py-1 rounded-xl text-[11px] font-extrabold accent-btn hover:opacity-90 transition">
+                                        تعديل الملف الشخصي
+                                    </button>
+                                </div>
+                                <p id="profile-display-handle" class="text-xs font-bold opacity-70">@user</p>
+                                <p id="profile-display-vibe" class="text-xs font-bold"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p id="profile-display-bio" class="text-sm leading-relaxed p-4 rounded-2xl accent-soft-bg">لا يوجد بايو بعد.</p>
+
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="p-3 rounded-2xl accent-soft-bg">
+                            <p id="profile-stat-done" class="text-lg font-black">0</p>
+                            <p class="text-[11px] opacity-70">منجزة</p>
+                        </div>
+                        <div class="p-3 rounded-2xl accent-soft-bg">
+                            <p id="profile-stat-total" class="text-lg font-black">0</p>
+                            <p class="text-[11px] opacity-70">إجمالي المهام</p>
+                        </div>
+                    </div>
+
+                    <!-- تخصيص البايو والحركة -->
+                    <form id="profile-editor-form" onsubmit="saveProfileCustomization(event)" class="hidden pt-4 border-t border-slate-200 space-y-4">
+                        <h3 class="text-sm font-black">البايو والحركة</h3>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold">حركة الصورة الرمزية</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-anim="none" onclick="selectProfileAnim('none')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">بدون</button>
+                                <button type="button" data-anim="float" onclick="selectProfileAnim('float')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">طفو</button>
+                                <button type="button" data-anim="pulse" onclick="selectProfileAnim('pulse')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">نبض</button>
+                                <button type="button" data-anim="sparkle" onclick="selectProfileAnim('sparkle')" class="profile-anim-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200">بريق</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">الحالة النصية</label>
+                            <input id="profile-vibe-input" type="text" placeholder="مثال: 🎯 تركيز وإنجاز" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">البايو</label>
+                            <textarea id="profile-bio-input" rows="2" placeholder="اكتب نبذة قصيرة عنك..." class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-2xl text-sm font-extrabold accent-btn shadow transition">حفظ البروفايل</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- نافذة تعديل الملف الشخصي -->
+    <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]">
+        <div class="w-full max-w-md app-card rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black">تعديل الملف الشخصي</h3>
+                <button type="button" onclick="closeEditProfileModal()" class="w-8 h-8 rounded-xl accent-soft-bg font-bold">✕</button>
+            </div>
+            <form onsubmit="saveProfileIdentity(event)" class="space-y-4">
+                <div class="flex items-center gap-4">
+                    <div id="edit-profile-preview" class="w-16 h-16 rounded-2xl accent-soft-bg flex items-center justify-center text-3xl overflow-hidden shrink-0">⚡</div>
+                    <div class="space-y-2 flex-1">
+                        <label class="inline-block px-3.5 py-2 rounded-xl text-xs font-extrabold accent-btn cursor-pointer">
+                            رفع صورة
+                            <input id="edit-profile-photo-input" type="file" accept="image/*" class="hidden" onchange="handleEditProfilePhotoUpload(event)">
+                        </label>
+                        <button type="button" onclick="clearEditProfilePhoto()" class="px-3 py-2 rounded-xl text-xs font-bold accent-soft-bg">إزالة</button>
+                    </div>
+                </div>
+                <div id="edit-avatar-choices" class="flex flex-wrap gap-2"></div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">الاسم</label>
+                    <input id="edit-profile-name-input" type="text" required class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم (بدون @)</label>
+                    <input id="edit-profile-username-input" type="text" required class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة استيراد عدة مهام -->
+    <div id="bulk-import-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]">
+        <div class="w-full max-w-md app-card rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black">استيراد عدة مهام</h3>
+                <button type="button" onclick="closeBulkImportModal()" class="w-8 h-8 rounded-xl accent-soft-bg font-bold">✕</button>
+            </div>
+            <p class="text-xs opacity-75">الصق المهام (كل مهمة في سطر، أو مفصولة بـ فاصلة / • / - / أرقام).</p>
+            <textarea id="bulk-tasks-textarea" rows="6" placeholder="مثال:&#10;مراجعة قاعدة البيانات&#10;رفع التحديث على GitHub&#10;حل التمارين" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-900 text-sm accent-ring"></textarea>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeBulkImportModal()" class="px-4 py-2.5 rounded-2xl text-xs font-bold accent-soft-bg">إلغاء</button>
+                <button type="button" onclick="importBulkTasks()" class="px-5 py-2.5 rounded-2xl text-xs font-extrabold accent-btn shadow">إضافة المهام</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الثيمات -->
+    <div id="theme-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/40 backdrop-blur-[1px]">
+        <div class="w-full max-w-md app-card rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black">اختيار الثيم</h3>
+                <button type="button" onclick="closeThemeModal()" class="w-8 h-8 rounded-xl accent-soft-bg font-bold">✕</button>
+            </div>
+            <div id="themes-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const fallbackConfig = {
+            apiKey: "AIzaSyBZQsr5_S8iZMd1OI1HvWg-dCVnP9YxROI",
+            authDomain: "tasks-24c07.firebaseapp.com",
+            projectId: "tasks-24c07",
+            storageBucket: "tasks-24c07.firebasestorage.app",
+            messagingSenderId: "1001821030656",
+            appId: "1:1001821030656:web:8363bcc6d2806e36cc8be5",
+            measurementId: "G-SJ5517EHRY"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : fallbackConfig;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-tasks-youth-app';
+        const isFirebaseConfigured = Boolean(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
+
+        let db = null;
+        let auth = null;
+        let fbUser = null;
+        let unsubscribeUsers = null;
+
+        window._dbUsersCache = null;
+        window._useCloudDB = false;
+
+        async function initCloudDatabase() {
+            if (!isFirebaseConfigured) {
+                window._useCloudDB = false;
+                return false;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    fbUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    fbUser = cred.user;
+                }
+
+                window._useCloudDB = true;
+                attachRealtimeListeners();
+                return true;
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                window._useCloudDB = false;
+                return false;
+            }
+        }
+
+        function usersCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'app_users');
+        }
+
+        function attachRealtimeListeners() {
+            if (!fbUser || !db) return;
+
+            if (unsubscribeUsers) unsubscribeUsers();
+            unsubscribeUsers = onSnapshot(
+                usersCollectionRef(),
+                (snapshot) => {
+                    const map = {};
+                    snapshot.forEach((docSnap) => {
+                        map[docSnap.id] = docSnap.data();
+                    });
+                    window._dbUsersCache = map;
+                    if (typeof window.onCloudDataUpdated === 'function') {
+                        window.onCloudDataUpdated('users');
+                    }
+                },
+                (error) => console.error('Users snapshot error:', error)
+            );
+        }
+
+        window.cloudSaveUsers = async function (usersMap) {
+            if (!window._useCloudDB || !fbUser || !db) return;
+            try {
+                const entries = Object.entries(usersMap || {});
+                await Promise.all(entries.map(([email, data]) =>
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_users', email), data, { merge: true })
+                ));
+            } catch (err) {
+                console.error('cloudSaveUsers error:', err);
+            }
+        };
+
+        window.cloudSignInWithGoogle = async function () {
+            if (!window._useCloudDB || !auth) {
+                await initCloudDatabase();
+            }
+            if (!auth) throw new Error('Firebase Auth غير جاهز');
+            const provider = new GoogleAuthProvider();
+            const cred = await signInWithPopup(auth, provider);
+            fbUser = cred.user;
+            attachRealtimeListeners();
+            return cred.user;
+        };
+
+        window.initCloudDatabase = initCloudDatabase;
+        initCloudDatabase();
+    </script>
+
+    <script>
+        const STORAGE_USERS_KEY = 'daily_tasks_users_v1';
+        const STORAGE_SESSION_KEY = 'daily_tasks_session_v1';
+        const THEMES = [
+            { id: 'brown', name: 'بني', bgFrom: '#f5efe6', bgTo: '#e8dcc8', card: '#ffffff', text: '#3e2723', accent: '#795548', soft: '#efebe9' },
+            { id: 'black', name: 'أسود', bgFrom: '#18181b', bgTo: '#09090b', card: '#27272a', text: '#f4f4f5', accent: '#111111', soft: '#3f3f46' },
+            { id: 'cream', name: 'سكري', bgFrom: '#fdfbf7', bgTo: '#f5efe2', card: '#ffffff', text: '#4a3f35', accent: '#b09a7a', soft: '#f3ede0' },
+            { id: 'burgundy', name: 'برغندي', bgFrom: '#faf0f2', bgTo: '#f2e1e6', card: '#ffffff', text: '#3d0c19', accent: '#800020', soft: '#f5dfe5' },
+            { id: 'navy', name: 'كحلي', bgFrom: '#f0f4f8', bgTo: '#dce6f2', card: '#ffffff', text: '#0f172a', accent: '#1e3a5f', soft: '#e2e8f0' }
+        ];
+
+        let authMode = 'login';
+        let currentUserEmail = null;
+        let remainingSeconds = 25 * 60;
+        let currentSessionSeconds = 25 * 60;
+        let timerInterval = null;
+
+        const TASK_REWARD_POINTS = 5;
+        const STUDY_HALF_HOUR_SECONDS = 30 * 60;
+        const STUDY_HALF_HOUR_POINTS = 8;
+
+        let viewingProfileEmail = null;
+        let draftProfileAvatar = '⚡';
+        let draftProfilePhoto = '';
+        let draftProfileAnim = 'float';
+        let modalProfileAvatar = '⚡';
+        let modalProfilePhoto = '';
+        const PROFILE_AVATARS = ['⚡', '🔥', '🦅', '🦁', '🎯', '💻', '🎧', '📚', '☕', '🚀'];
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function normalizeUsername(raw) {
+            return String(raw || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
+        }
+
+        function applyTheme(themeId) {
+            const t = THEMES.find(x => x.id === themeId) || THEMES.find(x => x.id === 'navy');
+            const root = document.documentElement;
+            root.style.setProperty('--bg-from', t.bgFrom);
+            root.style.setProperty('--bg-to', t.bgTo);
+            root.style.setProperty('--card-bg', t.card);
+            root.style.setProperty('--text-main', t.text);
+            root.style.setProperty('--accent', t.accent);
+            root.style.setProperty('--accent-soft', t.soft);
+        }
+
+        function ensureUserDefaults(u, email) {
+            if (!u.name) u.name = email ? email.split('@')[0] : 'مستخدم';
+            if (!u.username) u.username = normalizeUsername(email ? email.split('@')[0] : 'user') || 'user';
+            if (!Array.isArray(u.tasks)) u.tasks = [];
+            if (!u.themeId) u.themeId = 'navy';
+            if (!u.avatar) u.avatar = '⚡';
+            if (typeof u.photo !== 'string') u.photo = '';
+            if (typeof u.bio !== 'string') u.bio = 'لا يوجد بايو بعد.';
+            if (typeof u.vibe !== 'string') u.vibe = '';
+            if (!u.profileAnim) u.profileAnim = 'float';
+            if (typeof u.points !== 'number') u.points = 0;
+            if (typeof u.studyRemainderSeconds !== 'number') u.studyRemainderSeconds = 0;
+            return u;
+        }
+
+        function loadUsers() {
+            if (window._useCloudDB && window._dbUsersCache) {
+                return window._dbUsersCache;
+            }
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+            if (window._useCloudDB && typeof window.cloudSaveUsers === 'function') {
+                window._dbUsersCache = users;
+                window.cloudSaveUsers(users);
+            }
+        }
+
+        window.onCloudDataUpdated = function (type) {
+            if (!currentUserEmail) return;
+            if (type === 'users') {
+                updateHeaderInfo();
+                renderTasks();
+                if (!document.getElementById('profile-view').classList.contains('hidden')) {
+                    renderProfileView(viewingProfileEmail || currentUserEmail);
+                }
+            }
+        };
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const isReg = mode === 'register';
+            document.getElementById('register-fields').classList.toggle('hidden', !isReg);
+            document.getElementById('auth-submit-btn').textContent = isReg ? 'إنشاء حساب' : 'دخول';
+            document.getElementById('tab-login').className = isReg ? 'py-2 rounded-xl text-xs font-extrabold transition' : 'py-2 rounded-xl text-xs font-extrabold accent-btn transition';
+            document.getElementById('tab-register').className = isReg ? 'py-2 rounded-xl text-xs font-extrabold accent-btn transition' : 'py-2 rounded-xl text-xs font-extrabold transition';
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            const users = loadUsers();
+
+            if (authMode === 'register') {
+                const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+                const username = normalizeUsername(document.getElementById('auth-username').value) || normalizeUsername(email.split('@')[0]) || 'user';
+                if (users[email]) {
+                    showToast('هذا البريد مسجل مسبقاً');
+                    return;
+                }
+                const taken = Object.values(users).some(u => u.username === username);
+                if (taken) {
+                    showToast('اسم المستخدم مستخدم بالفعل');
+                    return;
+                }
+                users[email] = ensureUserDefaults({
+                    name, username, password,
+                    tasks: [],
+                    themeId: 'navy', avatar: '⚡',
+                    bio: 'لا يوجد بايو بعد.',
+                    vibe: '', profileAnim: 'float', points: 0
+                }, email);
+                saveUsers(users);
+                loginSuccess(email);
+            } else {
+                const u = users[email];
+                if (!u || u.password !== password) {
+                    showToast('بيانات الدخول غير صحيحة');
+                    return;
+                }
+                loginSuccess(email);
+            }
+        }
+
+        async function signInWithGoogle() {
+            if (typeof window.cloudSignInWithGoogle !== 'function') {
+                showToast('جاري تجهيز الاتصال بـ Google، حاول بعد لحظة');
+                return;
+            }
+            try {
+                const gUser = await window.cloudSignInWithGoogle();
+                const email = String(gUser.email || '').trim().toLowerCase();
+                if (!email) {
+                    showToast('لم يتم الحصول على البريد الإلكتروني من حساب Google');
+                    return;
+                }
+                const users = loadUsers();
+                if (!users[email]) {
+                    const displayName = gUser.displayName || email.split('@')[0];
+                    const baseUsername = normalizeUsername(email.split('@')[0]) || 'user';
+                    let username = baseUsername;
+                    let i = 1;
+                    while (Object.values(users).some(u => u.username === username)) {
+                        username = `${baseUsername}_${i++}`;
+                    }
+                    users[email] = ensureUserDefaults({
+                        name: displayName,
+                        username,
+                        password: '',
+                        tasks: [],
+                        themeId: 'navy',
+                        avatar: '⚡',
+                        photo: gUser.photoURL || '',
+                        bio: 'لا يوجد بايو بعد.',
+                        vibe: '',
+                        profileAnim: 'float',
+                        points: 0
+                    }, email);
+                    saveUsers(users);
+                }
+                loginSuccess(email);
+                showToast('تم تسجيل الدخول بحساب Google ✨');
+            } catch (err) {
+                console.error('Google Sign-In error:', err);
+                if (err && err.code === 'auth/unauthorized-domain') {
+                    const host = window.location.hostname || 'هذا النطاق';
+                    showToast(`النطاق (${host}) غير مصرح به في Firebase → أضفه في Authorized domains`);
+                } else {
+                    showToast('تعذّر الدخول بحساب Google (تأكد من تفعيله في Firebase)');
+                }
+            }
+        }
+
+        function quickDemoLogin() {
+            const users = loadUsers();
+            const demoEmail = 'ahmad@demo.local';
+
+            if (!users[demoEmail]) {
+                users[demoEmail] = ensureUserDefaults({
+                    name: 'أحمد خالد', username: 'ahmad_dev', password: 'demo',
+                    tasks: [],
+                    themeId: 'navy', avatar: '⚡',
+                    bio: 'أبني عادات يومية قوية وثابتة ⚡',
+                    vibe: '🎯 تركيز وإنجاز', profileAnim: 'float', points: 0
+                }, demoEmail);
+            }
+            saveUsers(users);
+            loginSuccess(demoEmail);
+        }
+
+        function loginSuccess(email) {
+            currentUserEmail = email;
+            localStorage.setItem(STORAGE_SESSION_KEY, email);
+            const users = loadUsers();
+            const me = users[email];
+            ensureUserDefaults(me, email);
+            saveUsers(users);
+
+            applyTheme(me.themeId);
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+
+            updateHeaderInfo();
+            renderTasks();
+            renderTimerDisplay(remainingSeconds);
+            switchSubView('tasks');
+        }
+
+        function switchSubView(viewName) {
+            document.getElementById('tasks-view').classList.toggle('hidden', viewName !== 'tasks');
+            document.getElementById('timer-view').classList.toggle('hidden', viewName !== 'timer');
+            document.getElementById('profile-view').classList.toggle('hidden', viewName !== 'profile');
+            document.getElementById('back-to-tasks-btn').classList.toggle('hidden', viewName === 'tasks');
+
+            if (viewName === 'timer') renderTimerDisplay(remainingSeconds);
+            if (viewName === 'profile') renderProfileView(currentUserEmail);
+        }
+
+        function selectProfileAnim(anim) {
+            draftProfileAnim = anim;
+            document.querySelectorAll('.profile-anim-btn').forEach(btn => {
+                const active = btn.dataset.anim === anim;
+                btn.classList.toggle('accent-btn', active);
+                btn.classList.toggle('border-slate-200', !active);
+            });
+            applyAvatarAnimationClass(document.getElementById('profile-avatar-box'), anim);
+        }
+
+        function applyAvatarAnimationClass(el, anim) {
+            if (!el) return;
+            el.classList.remove('profile-anim-float', 'profile-anim-pulse', 'profile-anim-sparkle');
+            if (anim === 'float') el.classList.add('profile-anim-float');
+            if (anim === 'pulse') el.classList.add('profile-anim-pulse');
+            if (anim === 'sparkle') el.classList.add('profile-anim-sparkle');
+        }
+
+        function renderProfileView(targetEmail) {
+            const users = loadUsers();
+            const email = targetEmail || currentUserEmail;
+            const profileUser = users[email];
+            if (!profileUser) return;
+            ensureUserDefaults(profileUser, email);
+
+            const isOwnProfile = email === currentUserEmail;
+            const avatarBox = document.getElementById('profile-avatar-box');
+            renderAvatarContent(avatarBox, profileUser);
+            applyAvatarAnimationClass(avatarBox, profileUser.profileAnim);
+
+            const pointsBadge = document.getElementById('profile-points-badge');
+            if (pointsBadge) {
+                const pts = Number(profileUser.points || 0);
+                pointsBadge.textContent = `⭐ ${pts} ${pts === 1 ? 'نقطة' : 'نقاط'}`;
+            }
+
+            document.getElementById('profile-display-name').textContent = profileUser.name;
+            document.getElementById('profile-display-handle').textContent = `@${profileUser.username}`;
+            document.getElementById('profile-display-vibe').textContent = profileUser.vibe || '';
+            document.getElementById('profile-display-bio').textContent = profileUser.bio || 'لا يوجد بايو بعد.';
+            document.getElementById('profile-badge-pill').textContent = 'حسابي';
+            document.getElementById('edit-profile-btn').classList.toggle('hidden', !isOwnProfile);
+
+            const doneCount = (profileUser.tasks || []).filter(t => t.completed).length;
+            const totalCount = (profileUser.tasks || []).length;
+            document.getElementById('profile-stat-done').textContent = String(doneCount);
+            document.getElementById('profile-stat-total').textContent = String(totalCount);
+
+            const editor = document.getElementById('profile-editor-form');
+            editor.classList.toggle('hidden', !isOwnProfile);
+            if (isOwnProfile) {
+                draftProfileAvatar = profileUser.avatar;
+                draftProfilePhoto = profileUser.photo || '';
+                draftProfileAnim = profileUser.profileAnim;
+                document.getElementById('profile-vibe-input').value = profileUser.vibe || '';
+                document.getElementById('profile-bio-input').value = profileUser.bio || '';
+                selectProfileAnim(draftProfileAnim);
+            }
+        }
+
+        function renderAvatarContent(box, userObj) {
+            if (!box) return;
+            if (userObj && userObj.photo) {
+                box.innerHTML = `<img src="${escapeHtml(userObj.photo)}" alt="صورة البروفايل" class="w-full h-full object-cover rounded-3xl">`;
+            } else {
+                box.textContent = (userObj && userObj.avatar) || '⚡';
+            }
+        }
+
+        function saveProfileCustomization(e) {
+            e.preventDefault();
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+
+            me.profileAnim = draftProfileAnim || 'none';
+            me.vibe = document.getElementById('profile-vibe-input').value.trim();
+            me.bio = document.getElementById('profile-bio-input').value.trim() || 'لا يوجد بايو بعد.';
+            saveUsers(users);
+
+            updateHeaderInfo();
+            renderProfileView(currentUserEmail);
+            showToast('تم حفظ البروفايل ✨');
+        }
+
+        function updateHeaderInfo() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            document.getElementById('header-user-name').textContent = me.name;
+            document.getElementById('header-user-handle').textContent = `@${me.username}`;
+            document.getElementById('header-date').textContent = new Date().toLocaleDateString('ar', {
+                weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+            });
+        }
+
+        function openDrawer() {
+            document.getElementById('drawer-overlay').classList.remove('hidden');
+            document.getElementById('nav-drawer').classList.remove('translate-x-full');
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer-overlay').classList.add('hidden');
+            document.getElementById('nav-drawer').classList.add('translate-x-full');
+        }
+
+        function navigateFromDrawer(viewName) {
+            closeDrawer();
+            if (viewName === 'profile') viewingProfileEmail = currentUserEmail;
+            switchSubView(viewName);
+        }
+
+        function openThemeModalFromDrawer() {
+            closeDrawer();
+            openThemeModal();
+        }
+
+        function openThemeModal() {
+            const grid = document.getElementById('themes-grid');
+            const users = loadUsers();
+            const activeId = (users[currentUserEmail] && users[currentUserEmail].themeId) || 'navy';
+            grid.innerHTML = THEMES.map(t => `
+                <button type="button" onclick="selectTheme('${t.id}')" class="p-3 rounded-2xl border text-right flex items-center gap-2.5 transition ${t.id === activeId ? 'border-slate-500 ring-2 ring-slate-200' : 'border-slate-200'}">
+                    <span class="w-6 h-6 rounded-full shrink-0 border border-black/10" style="background:${t.accent}"></span>
+                    <span class="text-xs font-extrabold">${escapeHtml(t.name)}</span>
+                </button>
+            `).join('');
+            document.getElementById('theme-modal').classList.remove('hidden');
+        }
+
+        function closeThemeModal() {
+            document.getElementById('theme-modal').classList.add('hidden');
+        }
+
+        function selectTheme(themeId) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (me) {
+                me.themeId = themeId;
+                saveUsers(users);
+            }
+            applyTheme(themeId);
+            closeThemeModal();
+            showToast('تم تغيير الثيم ✨');
+        }
+
+        function addTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            ensureUserDefaults(me, currentUserEmail);
+            me.tasks.unshift({ id: Date.now(), text, completed: false });
+            saveUsers(users);
+            input.value = '';
+            renderTasks();
+        }
+
+        function openBulkImportModal() {
+            const ta = document.getElementById('bulk-tasks-textarea');
+            if (ta) ta.value = '';
+            document.getElementById('bulk-import-modal').classList.remove('hidden');
+            if (ta) ta.focus();
+        }
+
+        function closeBulkImportModal() {
+            document.getElementById('bulk-import-modal').classList.add('hidden');
+        }
+
+        function parseBulkTasksText(raw) {
+            return String(raw || '')
+                .split(/\r?\n|[،,;]+/g)
+                .map(line => line.trim()
+                    .replace(/^[\s•●▪◦\-–—*]+/, '')
+                    .replace(/^\d+[\).\-\s]+/, '')
+                    .trim())
+                .filter(Boolean);
+        }
+
+        function importBulkTasks() {
+            if (!currentUserEmail) return;
+            const ta = document.getElementById('bulk-tasks-textarea');
+            const items = parseBulkTasksText(ta ? ta.value : '');
+            if (!items.length) {
+                showToast('اكتب أو الصق مهمة واحدة على الأقل');
+                return;
+            }
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+
+            const baseId = Date.now();
+            const newTasks = items.map((text, idx) => ({
+                id: baseId + idx,
+                text,
+                completed: false
+            }));
+            me.tasks = [...newTasks.reverse(), ...(me.tasks || [])];
+            saveUsers(users);
+            closeBulkImportModal();
+            renderTasks();
+            showToast(`تمت إضافة ${items.length} مهام ⚡`);
+        }
+
+        function deleteTask(taskId) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            me.tasks = me.tasks.filter(t => t.id !== taskId);
+            saveUsers(users);
+            renderTasks();
+        }
+
+        function toggleTask(taskId) {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me || !Array.isArray(me.tasks)) return;
+            ensureUserDefaults(me, currentUserEmail);
+            const task = me.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.completed = !task.completed;
+            me.points = Math.max(0, Number(me.points || 0) + (task.completed ? TASK_REWARD_POINTS : -TASK_REWARD_POINTS));
+            saveUsers(users);
+            renderTasks();
+            if (task.completed) {
+                showToast(`+${TASK_REWARD_POINTS} نقاط لإنجاز المهمة ⭐`);
+            }
+        }
+
+        function clearCompletedTasks() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            me.tasks = me.tasks.filter(t => !t.completed);
+            saveUsers(users);
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            const list = document.getElementById('tasks-list');
+            const summary = document.getElementById('tasks-summary');
+            if (!me || !list) return;
+            const tasks = me.tasks || [];
+            const done = tasks.filter(t => t.completed).length;
+            const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+            summary.textContent = `${done} من ${tasks.length} منجزة • ${Number(me.points || 0)} نقطة`;
+            const progressBar = document.getElementById('tasks-progress-bar');
+            const progressPercent = document.getElementById('tasks-progress-percent');
+            if (progressBar) progressBar.style.width = `${percent}%`;
+            if (progressPercent) progressPercent.textContent = `${percent}%`;
+            list.innerHTML = tasks.length ? tasks.map(t => `
+                <div class="app-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <button type="button" onclick="toggleTask(${t.id})" class="flex items-center gap-3 text-right flex-1 min-w-0">
+                        <span class="w-6 h-6 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${t.completed ? 'accent-btn' : 'accent-soft-bg'}">
+                            ${t.completed ? '✓' : ''}
+                        </span>
+                        <span class="text-sm font-bold truncate ${t.completed ? 'line-through opacity-60' : ''}">${escapeHtml(t.text)}</span>
+                    </button>
+                    <button type="button" onclick="deleteTask(${t.id})" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition">
+                        حذف
+                    </button>
+                </div>
+            `).join('') : `
+                <div class="app-card rounded-3xl p-8 text-center text-sm opacity-70">
+                    لا توجد مهام بعد. أضف أول مهمة لليوم!
+                </div>
+            `;
+        }
+
+        function formatHMS(totalSec) {
+            const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+            const h = String(Math.floor(s / 3600)).padStart(2, '0');
+            const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            const sec = String(s % 60).padStart(2, '0');
+            return `${h}:${m}:${sec}`;
+        }
+
+        function renderTimerDisplay(totalSec) {
+            const el = document.getElementById('timer-display');
+            if (el) el.textContent = formatHMS(totalSec);
+        }
+
+        function syncCustomInputsFromSeconds(totalSec) {
+            const s = Math.max(0, Math.min(24 * 3600, Math.floor(totalSec)));
+            const hEl = document.getElementById('custom-hours');
+            const mEl = document.getElementById('custom-minutes');
+            const secEl = document.getElementById('custom-seconds');
+            if (hEl) hEl.value = String(Math.floor(s / 3600));
+            if (mEl) mEl.value = String(Math.floor((s % 3600) / 60));
+            if (secEl) secEl.value = String(s % 60);
+        }
+
+        function setPresetMinutes(mins) {
+            stopTimer();
+            remainingSeconds = Math.min(24 * 3600, Math.max(1, Number(mins) || 25) * 60);
+            currentSessionSeconds = remainingSeconds;
+            syncCustomInputsFromSeconds(remainingSeconds);
+            renderTimerDisplay(remainingSeconds);
+            showToast(`تم ضبط المؤقت على ${Math.round(remainingSeconds / 60)} دقيقة`);
+        }
+
+        function applyCustomTime() {
+            stopTimer();
+            const hRaw = Number(document.getElementById('custom-hours')?.value);
+            const mRaw = Number(document.getElementById('custom-minutes')?.value);
+            const sRaw = Number(document.getElementById('custom-seconds')?.value);
+            const h = Number.isFinite(hRaw) ? Math.max(0, Math.min(24, Math.floor(hRaw))) : 0;
+            const m = Number.isFinite(mRaw) ? Math.max(0, Math.min(59, Math.floor(mRaw))) : 0;
+            const s = Number.isFinite(sRaw) ? Math.max(0, Math.min(59, Math.floor(sRaw))) : 0;
+            const total = Math.min(24 * 3600, h * 3600 + m * 60 + s);
+            if (total <= 0) {
+                showToast('أدخل مدة أكبر من 0 ثانية');
+                return;
+            }
+            remainingSeconds = total;
+            currentSessionSeconds = remainingSeconds;
+            syncCustomInputsFromSeconds(remainingSeconds);
+            renderTimerDisplay(remainingSeconds);
+            showToast(`تم تطبيق الوقت: ${formatHMS(remainingSeconds)}`);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            const btn = document.getElementById('timer-toggle-btn');
+            if (btn) btn.textContent = '▶ بدء العد';
+        }
+
+        function awardStudyPoints(elapsedSec) {
+            if (!currentUserEmail || elapsedSec <= 0) return;
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            const pool = Number(me.studyRemainderSeconds || 0) + elapsedSec;
+            const blocks = Math.floor(pool / STUDY_HALF_HOUR_SECONDS);
+            me.studyRemainderSeconds = pool % STUDY_HALF_HOUR_SECONDS;
+            if (blocks > 0) {
+                const earned = blocks * STUDY_HALF_HOUR_POINTS;
+                me.points = Number(me.points || 0) + earned;
+                showToast(`+${earned} نقاط لنصف ساعة دراسة ⭐`);
+            }
+            saveUsers(users);
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle-btn');
+            if (timerInterval) {
+                const elapsed = Math.max(0, currentSessionSeconds - remainingSeconds);
+                awardStudyPoints(elapsed);
+                currentSessionSeconds = remainingSeconds;
+                stopTimer();
+                return;
+            }
+            if (remainingSeconds <= 0) remainingSeconds = 25 * 60;
+            currentSessionSeconds = remainingSeconds;
+            if (btn) btn.textContent = '⏸ إيقاف مؤقت';
+            timerInterval = setInterval(() => {
+                remainingSeconds -= 1;
+                renderTimerDisplay(remainingSeconds);
+                if (remainingSeconds <= 0) {
+                    const elapsed = currentSessionSeconds;
+                    stopTimer();
+                    awardStudyPoints(elapsed);
+                    remainingSeconds = 25 * 60;
+                    currentSessionSeconds = remainingSeconds;
+                    renderTimerDisplay(remainingSeconds);
+                    showToast('انتهت جلسة الدراسة! 🎉');
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            stopTimer();
+            remainingSeconds = 25 * 60;
+            currentSessionSeconds = remainingSeconds;
+            syncCustomInputsFromSeconds(remainingSeconds);
+            renderTimerDisplay(remainingSeconds);
+        }
+
+        // ربط دوال المؤقت صراحةً على window لضمان عمل الأزرار في كل البيئات
+        window.formatHMS = formatHMS;
+        window.renderTimerDisplay = renderTimerDisplay;
+        window.syncCustomInputsFromSeconds = syncCustomInputsFromSeconds;
+        window.setPresetMinutes = setPresetMinutes;
+        window.applyCustomTime = applyCustomTime;
+        window.stopTimer = stopTimer;
+        window.toggleTimer = toggleTimer;
+        window.resetTimer = resetTimer;
+
+        function bindTimerInputEvents() {
+            ['custom-hours', 'custom-minutes', 'custom-seconds'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el || el.dataset.bound) return;
+                el.dataset.bound = '1';
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyCustomTime();
+                    }
+                });
+            });
+        }
+
+        function openEditProfileModal() {
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            ensureUserDefaults(me, currentUserEmail);
+            modalProfileAvatar = me.avatar || '⚡';
+            modalProfilePhoto = me.photo || '';
+            document.getElementById('edit-profile-name-input').value = me.name;
+            document.getElementById('edit-profile-username-input').value = me.username;
+            renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: modalProfilePhoto });
+            document.getElementById('edit-avatar-choices').innerHTML = PROFILE_AVATARS.map(emoji => `
+                <button type="button" onclick="selectModalAvatar('${emoji}')" class="w-10 h-10 rounded-2xl text-xl flex items-center justify-center accent-soft-bg">${emoji}</button>
+            `).join('');
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        }
+
+        function closeEditProfileModal() {
+            document.getElementById('edit-profile-modal').classList.add('hidden');
+        }
+
+        function selectModalAvatar(emoji) {
+            modalProfileAvatar = emoji;
+            modalProfilePhoto = '';
+            renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: '' });
+        }
+
+        function handleEditProfilePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('حجم الصورة كبير، اختر صورة أقل من 1.5MB');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                modalProfilePhoto = String(reader.result || '');
+                renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: modalProfilePhoto });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearEditProfilePhoto() {
+            modalProfilePhoto = '';
+            const inp = document.getElementById('edit-profile-photo-input');
+            if (inp) inp.value = '';
+            renderAvatarContent(document.getElementById('edit-profile-preview'), { avatar: modalProfileAvatar, photo: '' });
+        }
+
+        function saveProfileIdentity(e) {
+            e.preventDefault();
+            const users = loadUsers();
+            const me = users[currentUserEmail];
+            if (!me) return;
+            const newName = document.getElementById('edit-profile-name-input').value.trim();
+            const newUsername = normalizeUsername(document.getElementById('edit-profile-username-input').value);
+            if (!newName || !newUsername) {
+                showToast('يرجى إدخال الاسم واسم المستخدم');
+                return;
+            }
+            const taken = Object.entries(users).some(([email, u]) => email !== currentUserEmail && u.username === newUsername);
+            if (taken) {
+                showToast('اسم المستخدم مستخدم بالفعل');
+                return;
+            }
+            me.name = newName;
+            me.username = newUsername;
+            me.avatar = modalProfileAvatar;
+            me.photo = modalProfilePhoto;
+            saveUsers(users);
+            closeEditProfileModal();
+            updateHeaderInfo();
+            renderProfileView(currentUserEmail);
+            showToast('تم تحديث الملف الشخصي ✨');
+        }
+
+        function logoutUser() {
+            closeDrawer();
+            stopTimer();
+            currentUserEmail = null;
+            localStorage.removeItem(STORAGE_SESSION_KEY);
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            bindTimerInputEvents();
+            syncCustomInputsFromSeconds(remainingSeconds);
+            const savedSession = localStorage.getItem(STORAGE_SESSION_KEY);
+            const users = loadUsers();
+            if (savedSession && users[savedSession]) {
+                loginSuccess(savedSession);
+            } else {
+                applyTheme('navy');
+            }
+        });
+    </script>
+</body>
+</html>
